@@ -87,6 +87,14 @@ label{font-size:14px;font-weight:600;color:var(--mut);display:block;margin-botto
 .cal{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);color:var(--ink);font-weight:400;font-size:15px;margin:0;min-height:40px;cursor:pointer}.cal input{width:20px;min-height:20px;flex:none}.cal span{flex:1}.cal b{font-variant-numeric:tabular-nums}.cal.off{opacity:.55;cursor:default}
 .cfgc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}.cfgc summary::-webkit-details-marker{display:none}.cfgc summary h3::after{content:" ▾";color:var(--mut)}.cfgc{margin-bottom:14px;gap:12px}
 .vid video{width:100%;aspect-ratio:720/1558;max-height:560px;background:#0d1330;border-radius:10px;object-fit:contain}
+.cprev{container-type:inline-size;margin:4px 0;background:#fff;color:#222;border:.6cqw solid #1b2a6b;padding:1cqw;aspect-ratio:297/210;border-radius:4px;box-shadow:0 6px 18px #0002}
+.cin{border:.2cqw solid #1b2a6b;height:100%;padding:2.4cqw 4cqw;display:flex;flex-direction:column;align-items:center;text-align:center;font-family:Georgia,'Times New Roman',serif}
+.chd{display:flex;justify-content:space-between;align-items:center;width:100%}.chd img{height:7.5cqw}.chd div{font:700 1.35cqw/1.35 Arial,sans-serif;text-transform:uppercase}
+.ctit{font:700 5.2cqw Georgia,serif;letter-spacing:.7cqw;color:#1b2a6b;margin-top:1.4cqw}.cbar{width:26cqw;height:.3cqw;background:#c8202a;margin:.6cqw 0 1.4cqw}
+.cq{font-size:2.1cqw;margin:0}.cnome{font:italic 700 3.6cqw Georgia,serif;color:#1b2a6b;margin:.8cqw 0 1.2cqw}
+.ctx{font-size:1.95cqw;line-height:1.5;margin:0;max-width:88%}.cdt{font-size:1.8cqw;margin:2cqw 0 0}
+.cass{display:flex;justify-content:space-around;width:100%;margin-top:auto}.cass div{width:34%;border-top:.15cqw solid #555;padding-top:.6cqw;display:flex;flex-direction:column;font:700 1.5cqw Arial,sans-serif}.cass small{font:400 1.3cqw Arial,sans-serif;color:#666}
+.lac{background:#fff3b0;border-bottom:.18cqw dashed #b8860b;padding:0 .5cqw;border-radius:.4cqw;color:#7a5a00;font-style:normal;font-family:Arial,sans-serif;font-size:.85em;font-weight:600}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
 </style>
 
@@ -681,6 +689,17 @@ function certificados(){
  <div><label for="ccoo">Nome do(a) coordenador(a) do curso</label><input id="ccoo" value="${esc(c.coord)}"></div></div>
  <div class="chks mods"><label><input type="checkbox" id="cnot" ${c.nota?'checked':''}>Mostrar a média final</label><label><input type="checkbox" id="cban" ${c.banca?'checked':''}>Citar a banca avaliadora</label></div>
  <div class="acts"><button class="pri" id="csav">Salvar configuração</button></div></details>
+ <details class="card cfgc" open><summary><h3>Modelo do certificado</h3></summary>
+ <p class="meta" style="margin:0">Os campos destacados são lacunas preenchidas automaticamente com os dados de cada aluno aprovado. Cidade e assinaturas vêm da configuração acima.</p>
+ <div class="cprev"><div class="cin">
+  <div class="chd"><img src="${LOGO_SC}" alt=""><div>Estado de Santa Catarina<br>Secretaria de Estado da Educação<br>CRE – Coordenadoria Regional de Educação<br>CEDUP – Centro de Educação Profissional Hermann Hering</div><img src="${LOGO_CEDUP}" alt=""></div>
+  <div class="ctit">CERTIFICADO</div><div class="cbar"></div>
+  <p class="cq">Certificamos que</p><p class="cnome"><span class="lac">nome do(a) aluno(a)</span></p>
+  <p class="ctx">concluiu com aprovação o Trabalho Interdisciplinar do Curso <span class="lac">curso e modalidade</span>, com o trabalho “<span class="lac">título do trabalho</span>”, apresentado à banca avaliadora em <span class="lac">data da apresentação</span>${c.nota?', obtendo média final <span class="lac">média</span>.':'.'}${c.banca?' Banca avaliadora: <span class="lac">professores da banca</span>.':''}</p>
+  <p class="cdt">${c.cidade?esc(c.cidade):'<span class="lac">cidade</span>'}, <span class="lac">data de emissão</span>.</p>
+  <div class="cass"><div><span>${c.diretor?esc(c.diretor):'<span class="lac">nome</span>'}</span><small>Diretor(a)</small></div><div><span>${c.coord?esc(c.coord):'<span class="lac">nome</span>'}</span><small>Coordenador(a) do Curso</small></div></div>
+ </div></div>
+ <div class="acts"><button id="cmod">Baixar modelo em PDF</button></div></details>
  <p class="meta" style="max-width:72ch">O certificado só fica disponível quando <b>todos os professores da banca</b> enviaram a ficha. No EMIEP vale a média individual de cada aluno; no Pós-Médio, a média final do grupo.</p>
  <div class="exp"><button class="pri" id="cgen">Gerar certificados marcados (PDF)</button><button id="call">Marcar todos os aprovados</button></div>
  ${ts.length?`<div class="grid">${ts.map(t=>{const a=aprovacao(t),ok=a.alunos.filter(x=>x.ok).length;return`<article class="card">
@@ -694,6 +713,7 @@ function certificados(){
   if(mn==null||mn<0||mn>10)return dlg('<h3>Média inválida</h3><p>Informe um valor entre 0 e 10.</p>',[{t:'Ok',c:'pri'}]);
   S.cert={min:mn,cidade:g('ccid').value.trim(),diretor:g('cdir').value.trim(),coord:g('ccoo').value.trim(),nota:g('cnot').checked,banca:g('cban').checked};
   FS.setCert(S.cert);save();toast('Configuração salva');render()};
+ document.getElementById('cmod').onclick=e=>gerarCert([{t:{id:'MODELO',curso:'',titulo:'',data:'',mod:'',aval:[]},a:{n:'',m:null,modelo:true},n:0}],e.currentTarget);
  document.getElementById('call').onclick=()=>el.querySelectorAll('[data-c]:not(:disabled)').forEach(i=>i.checked=true);
  const sel=lst=>lst.map(v=>{const[tid,j]=v.split('|'),t=S.trabalhos.find(x=>x.id===tid),a=aprovacao(t).alunos[+j];return{t,a,n:+j}}).filter(x=>x.a&&x.a.ok);
  document.getElementById('cgen').onclick=e=>{const l=sel([...el.querySelectorAll('[data-c]:checked')].map(i=>i.dataset.c));
@@ -702,7 +722,8 @@ function certificados(){
 }
 async function gerarCert(lista,btn,unico){
  const c=certCfg();
- if(!c.diretor||!c.coord)return dlg('<h3>Falta configurar</h3><p>Informe os nomes do(a) diretor(a) e do(a) coordenador(a) em “Configuração do certificado” e salve.</p>',[{t:'Ok',c:'pri'}]);
+ const MOD_=lista.length===1&&lista[0].a.modelo;
+ if(!MOD_&&(!c.diretor||!c.coord))return dlg('<h3>Falta configurar</h3><p>Informe os nomes do(a) diretor(a) e do(a) coordenador(a) em “Configuração do certificado” e salve.</p>',[{t:'Ok',c:'pri'}]);
  const t0=btn.textContent;btn.disabled=true;btn.textContent='Gerando…';
  try{
   await carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
@@ -717,21 +738,24 @@ async function gerarCert(lista,btn,unico){
    ['ESTADO DE SANTA CATARINA','SECRETARIA DE ESTADO DA EDUCAÇÃO','CRE – COORDENADORIA REGIONAL DE EDUCAÇÃO','CEDUP – CENTRO DE EDUCAÇÃO PROFISSIONAL HERMANN HERING'].forEach((l,k)=>doc.text(l,W/2,21+k*4.6,{align:'center'}));
    doc.setFont('times','bold');doc.setFontSize(34);doc.setTextColor(...NAVY);doc.text('CERTIFICADO',W/2,56,{align:'center',charSpace:2});
    doc.setFont('times','normal');doc.setFontSize(15);doc.setTextColor(40);doc.text('Certificamos que',W/2,77,{align:'center'});
+   const LAC='_________________________________';if(a.modelo)a={...a,n:LAC};
    doc.setFont('times','bolditalic');let fs=26;doc.setFontSize(fs);while(doc.getTextWidth(a.n)>W-60&&fs>14){fs-=1;doc.setFontSize(fs)}
    doc.setTextColor(...NAVY);doc.text(a.n,W/2,90,{align:'center'});
    const curso=t.curso+(t.mod==='EMIEP'&&!/EMIEP/i.test(t.curso)?' – EMIEP':'');
-   let txt=`concluiu com aprovação o Trabalho Interdisciplinar do Curso ${curso}, com o trabalho “${t.titulo}”, apresentado à banca avaliadora em ${ext(t.data)}`;
-   txt+=c.nota?`, obtendo média final ${a.m.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})}.`:'.';
-   if(c.banca)txt+=` Banca avaliadora: ${t.aval.map(nomeDe).join(', ')}.`;
+   const M_=!!a.modelo,L=s=>M_?'____________________':s;
+   let txt=`concluiu com aprovação o Trabalho Interdisciplinar do Curso ${M_?'______________________________':curso}, com o trabalho “${L(t.titulo)}”, apresentado à banca avaliadora em ${M_?'____ de ______________ de ______':ext(t.data)}`;
+   txt+=c.nota?`, obtendo média final ${M_?'______':a.m.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})}.`:'.';
+   if(c.banca)txt+=` Banca avaliadora: ${M_?'______________________________________':t.aval.map(nomeDe).join(', ')}.`;
    doc.setFont('times','normal');doc.setFontSize(14);doc.setTextColor(40);
    const ls=doc.splitTextToSize(txt,W-70);doc.text(ls,W/2,102,{align:'center',lineHeightFactor:1.45});
-   const yb=102+ls.length*7.2+6;doc.setFontSize(12.5);doc.text(`${c.cidade||''}${c.cidade?', ':''}${ext()}.`,W/2,Math.max(yb,140),{align:'center'});
+   const yb=102+ls.length*7.2+6;doc.setFontSize(12.5);doc.text(`${c.cidade||'____________'}, ${M_?'____ de ______________ de ______':ext()}.`,W/2,Math.max(yb,140),{align:'center'});
    const ys=176;doc.setDrawColor(90);doc.setLineWidth(.3);
-   [[W/2-70,c.diretor,'Diretor(a)'],[W/2+70,c.coord,'Coordenador(a) do Curso']].forEach(([x,nm,cg])=>{doc.line(x-48,ys,x+48,ys);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(30);doc.text(nm,x,ys+5,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text(cg,x,ys+9.5,{align:'center'})});
-   doc.setFontSize(7.5);doc.setTextColor(130);doc.text(`Registro: PI-${(t.data||'').slice(0,4)}-${t.id.slice(-5).toUpperCase()}-${String(n+1).padStart(2,'0')}`,W-16,H-14,{align:'right'});
+   [[W/2-70,c.diretor||'Nome do(a) diretor(a)','Diretor(a)'],[W/2+70,c.coord||'Nome do(a) coordenador(a)','Coordenador(a) do Curso']].forEach(([x,nm,cg])=>{doc.line(x-48,ys,x+48,ys);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(30);doc.text(nm,x,ys+5,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text(cg,x,ys+9.5,{align:'center'})});
+   if(!M_){doc.setFontSize(7.5);doc.setTextColor(130);doc.text(`Registro: PI-${(t.data||'').slice(0,4)}-${t.id.slice(-5).toUpperCase()}-${String(n+1).padStart(2,'0')}`,W-16,H-14,{align:'right'})}
   });
   const dt=new Date(),p2=x=>String(x).padStart(2,'0'),quando=`${p2(dt.getDate())}-${p2(dt.getMonth()+1)}-${dt.getFullYear()} ${p2(dt.getHours())}h${p2(dt.getMinutes())}`;
   const limpa=s=>s.replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,60);
+  if(MOD_){await salvarPDF(doc,'Modelo do Certificado - Banca PI.pdf');return}
   const alvo=unico?limpa(unico.titulo):({todas:'EMIEP e Pós-Médio',EMIEP:'EMIEP',POS:'Pós-Médio'}[V.rf||'todas']);
   await salvarPDF(doc,`Certificados PI - ${alvo} - ${quando}.pdf`);
  }catch(e){dlg('<h3>Não foi possível gerar o PDF</h3><p>Verifique a conexão com a internet e tente de novo.</p>',[{t:'Ok',c:'pri'}])}
