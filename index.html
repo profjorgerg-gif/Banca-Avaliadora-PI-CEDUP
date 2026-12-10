@@ -603,6 +603,10 @@ function tutoriais(){
  <p class="meta" style="max-width:70ch">Os professores também assistem pela aba <b>Ajuda</b> da plataforma. Copie os links para enviar por WhatsApp ou e-mail.</p>
  <div class="card">${VIDEOS.map((v,i)=>`<div class="fl"><span>${i+1}. ${v.t} <span class="meta">(${v.d})</span></span><button data-vl="${i}">Copiar link</button></div>`).join('')}
  <div class="acts"><button class="pri" id="vall">Copiar todos os links</button></div></div>
+ <h3 class="sect" style="margin-top:28px">Vídeos da coordenação</h3>
+ <p class="meta" style="max-width:70ch">Como usar as funções da coordenação. Estes vídeos aparecem só para a coordenação.</p>
+ <div class="grid">${VIDEOS_COORD.map((v,i)=>`<article class="card vid"><video controls playsinline preload="none" poster="tutoriais/${v.f}.jpg" src="tutoriais/${v.f}.mp4"></video>
+  <h3>${i+6}. ${v.t}</h3><div class="meta">Duração: ${v.d}</div></article>`).join('')}</div>
  <h3 class="sect" style="margin-top:28px">Materiais adicionais</h3>
  <p class="meta" style="max-width:70ch">Cadastre aqui os tutoriais que forem produzidos depois (vídeos, PDFs, apresentações), com o link do Google Drive, YouTube ou outro local, para copiar e enviar aos professores.</p>
  ${M.length?`<div class="grid">${M.map(m=>`<article class="card"><div><span class="tag">${esc(m.tipo)}</span></div><h3>${esc(m.titulo)}</h3>${m.desc?`<div class="meta">${esc(m.desc)}</div>`:''}
@@ -741,6 +745,13 @@ const VIDEOS=[
  {f:'03-avaliar-emiep',t:'Como avaliar um trabalho do EMIEP',d:'1:24'},
  {f:'04-avaliar-pos-medio',t:'Como avaliar um trabalho do Pós-Médio',d:'1:01'},
  {f:'05-enviar-avaliacao',t:'Como enviar a avaliação e pedir correção',d:'0:52'}
+];
+const VIDEOS_COORD=[
+ {f:'06-cadastrar-professores',t:'Como cadastrar os professores avaliadores',d:'1:05'},
+ {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'0:58'},
+ {f:'08-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:04'},
+ {f:'09-certificados',t:'Como emitir os certificados de conclusão',d:'1:06'},
+ {f:'10-enviar-tutoriais',t:'Como enviar os tutoriais aos professores',d:'0:57'}
 ];
 const urlVideo=f=>new URL('tutoriais/'+f+'.mp4',location.href).href;
 function ajuda(){
