@@ -58,6 +58,11 @@ service cloud.firestore {
       allow delete: if isCoord();
     }
 
+    // Configurações (ex.: certificado): só a coordenação
+    match /config/{id} {
+      allow read, write: if isCoord();
+    }
+
     // Materiais de tutorial: só a coordenação
     match /materiais/{id} {
       allow read, write: if isCoord();

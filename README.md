@@ -113,6 +113,7 @@ No Firestore, aba **Dados** → **Iniciar coleção**:
 - Para trocar de conta: coordenação → **Desvincular conta**.
 - Cada professor vê somente os trabalhos da sua banca e das modalidades liberadas.
 - Ficha enviada fica bloqueada; só a coordenação reabre (Resultados › Fichas da banca).
+- **Certificados:** a coordenação gera, em PDF, o certificado de conclusão dos alunos aprovados (média mínima configurável), depois que toda a banca enviou as fichas.
 
 ## Problemas comuns
 | Mensagem | Solução |
