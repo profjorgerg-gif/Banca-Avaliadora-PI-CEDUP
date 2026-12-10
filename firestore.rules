@@ -1,0 +1,66 @@
+rules_version = '2';
+// Regras de segurança – Banca Avaliadora do Projeto Interdisciplinar (CEDUP Hermann Hering)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signed() { return request.auth != null; }
+    function vinc() { return /databases/$(database)/documents/vinculos/$(request.auth.uid); }
+    function linked() { return signed() && exists(vinc()); }
+    function myMat() { return get(vinc()).data.mat; }
+    function meP() { return get(/databases/$(database)/documents/professores/$(myMat())).data; }
+    // professor com conta vinculada e ainda ativo (não desvinculado pela coordenação)
+    function ativo() { return linked() && meP().uid == request.auth.uid; }
+    function isCoord() { return ativo() && meP().papel == 'coord'; }
+    function trab(tid) { return get(/databases/$(database)/documents/trabalhos/$(tid)).data; }
+
+    // Professores: id do documento = matrícula
+    match /professores/{mat} {
+      allow get: if signed();                 // usado no 1º acesso para conferir a matrícula
+      allow list, create, delete: if isCoord();
+      allow update: if isCoord() || (
+        signed()
+        && resource.data.uid == null          // matrícula ainda livre
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'email'])
+        && getAfter(vinc()).data.mat == mat
+      );
+    }
+
+    // Vínculo conta Google (uid) -> matrícula, criado no primeiro acesso
+    match /vinculos/{uid} {
+      allow get: if (signed() && request.auth.uid == uid) || isCoord();
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['mat'])
+        && getAfter(/databases/$(database)/documents/professores/$(request.resource.data.mat)).data.uid == uid;
+      allow delete: if isCoord() || (signed() && request.auth.uid == uid);
+    }
+
+    // Trabalhos: avaliador lê apenas os trabalhos da sua banca
+    match /trabalhos/{id} {
+      allow read: if isCoord() || (ativo() && myMat() in resource.data.aval);
+      allow write: if isCoord();
+    }
+
+    // Fichas: id = idDoTrabalho_matricula
+    match /avaliacoes/{id} {
+      allow read: if isCoord() || (ativo() && resource.data.mat == myMat());
+      allow create, update: if isCoord() || (
+        ativo()
+        && request.resource.data.mat == myMat()
+        && id == request.resource.data.tid + '_' + myMat()
+        && (resource == null || resource.data.st != 'enviada')       // ficha enviada fica bloqueada
+        && request.resource.data.st in ['rascunho', 'enviada']
+        && myMat() in trab(request.resource.data.tid).aval          // está na banca
+        && trab(request.resource.data.tid).mod in meP().mods        // habilitado na modalidade
+        && request.resource.data.mod == trab(request.resource.data.tid).mod
+      );
+      allow delete: if isCoord();
+    }
+
+    // Materiais de tutorial: só a coordenação
+    match /materiais/{id} {
+      allow read, write: if isCoord();
+    }
+  }
+}

@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b2a6b">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Banca Avaliadora PI</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="Protótipo de plataforma para professores avaliarem, em banca, os projetos interdisciplinares de cursos técnicos nas modalidades EMIEP e Pós-Médio. O professor entra, vê os trabalhos que lhe foram designados e preenche a ficha de avaliação digital, com soma automática das notas, cronômetro de apresentação e consolidação das médias da banca. Visual institucional em azul-marinho e vermelho, semelhante a um sistema escolar de lançamento de notas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: institucional, claro, de secretaria escolar bem organizada
+   IDEA: a ficha de papel da banca virando um formulário que soma sozinho
+   PICTURE: a própria ficha, com cabeçalho oficial, como peça central
+   COLOUR and TYPE: azul-marinho e vermelho do CEDUP sobre branco; Archivo + Source Sans 3
+   LAYOUT: barra superior, abas, lista de trabalhos em cartões, ficha em coluna única */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0d1330);--card:light-dark(#fff,#161e45);--ink:light-dark(#141a33,#e9ecf8);--mut:light-dark(#5a6180,#a5acca);--navy:light-dark(#1b2a6b,#9fb0ff);--navyf:#1b2a6b;--red:light-dark(#c8202a,#ff7b7b);--ok:light-dark(#22743a,#6fd48c);--warn:light-dark(#9a5b00,#ffc163);--line:light-dark(#dde2ee,#2b3568);--soft:light-dark(#eef1f9,#1d2655)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+button.pri{background:var(--navyf);color:#fff;border-color:var(--navyf)}button.red{background:#c8202a;color:#fff;border-color:#c8202a}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f0b400;outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
+label{font-size:14px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--navyf);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.top img{height:38px;background:#fff;border-radius:6px;padding:2px 4px}
+.top h1{font-size:19px;flex:1 1 200px}.top h1 small{display:block;font:400 13px "Source Sans 3",sans-serif;opacity:.85}
+.who{display:flex;align-items:center;gap:10px;font-size:14px}
+.av{width:36px;height:36px;border-radius:50%;background:#c8202a;display:grid;place-items:center;font-weight:700}
+.who button{background:transparent;color:#fff;border-color:#ffffff66;min-height:38px}
+.tabs{background:var(--card);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mut);flex:none}
+.tabs button.on{color:var(--navy);border-color:#c8202a}
+.proto{font-size:13px;color:var(--mut);padding:8px 0 0}
+.top{position:sticky;top:0;z-index:5}
+@media(max-width:600px){.top .wrap{min-height:54px;gap:10px}.top img{height:30px}.top h1{font-size:16px;flex:1 1 0}.top h1 small{display:none}.who>div:nth-child(2){display:none}.tabs button{padding:0 12px;font-size:15px}.bar h2{font-size:23px}}
+</style>
+<div id="app"></div>
+
+<style>
+.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,#1b2a6b 0 55%,var(--bg) 55%)}
+.lbox{background:var(--card);border-radius:18px;padding:clamp(24px,5vw,44px);max-width:460px;width:100%;box-shadow:0 20px 60px #0003}
+.lbox{max-width:640px}
+.lbox .logos{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:#fff;color:#111;border-radius:10px;padding:10px 12px;margin-bottom:20px}
+.lbox .logos img{height:46px}.lbox .logos div{text-align:center;font:700 10.5px/1.3 Arial,Helvetica,sans-serif;text-transform:uppercase}
+@media(max-width:420px){.lbox .logos{gap:6px;padding:8px}.lbox .logos img{height:34px}.lbox .logos div{font-size:8.5px}}
+.lbox h2{font-size:28px;margin:6px 0 8px;text-align:center;white-space:nowrap;overflow:hidden}.lbox p{color:var(--mut);margin:0 0 20px}.lbox p.sub{text-align:center}
+.gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #c7cbd6;min-height:50px}
+.acc{display:grid;gap:8px;margin-top:14px}.acc button{text-align:left;display:flex;gap:10px;align-items:center;font-weight:400}
+.acc b{display:block}.acc small{color:var(--mut)}
+.erro{color:var(--red);font-weight:600;font-size:14px;margin:6px 0 0;min-height:1em}
+.note{font-size:13px;color:var(--mut);margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.main{padding-block:24px 60px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:18px}.bar h2{font-size:clamp(24px,3vw,32px);flex:1 1 260px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;font-weight:600}.seg button.on{background:var(--navyf);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:19px}.meta{font-size:14px;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--navy)}
+.tag.pos{background:#c8202a1f;color:var(--red)}
+.st{font-size:13px;font-weight:700}.st.env{color:var(--ok)}.st.ras{color:var(--warn)}.st.pen{color:var(--mut)}
+.card .row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:auto;flex-wrap:wrap}
+.fl{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);color:var(--ink)}.fl span:first-child{flex:1}.fl button{min-height:36px;font-size:14px}
+.rl div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.rl b{font-variant-numeric:tabular-nums}
+.exp{display:flex;gap:10px;flex-wrap:wrap;margin:-4px 0 18px}.lk{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:#1b2a6b;color:#fff;font-weight:700;text-decoration:none}
+@media(max-width:600px){.exp button{flex:1 1 100%}}
+.tuts{display:grid;gap:10px}.tut summary{display:flex;gap:12px;align-items:center;cursor:pointer;min-height:44px;list-style:none}.tut summary::-webkit-details-marker{display:none}
+.tn{flex:none;width:32px;height:32px;border-radius:50%;background:var(--navyf);color:#fff;display:grid;place-items:center;font-weight:700}
+.tut ol{margin:10px 0 0;padding-left:22px}.tut li{margin:6px 0}.aviso{background:var(--soft);border-left:4px solid #c8202a;padding:10px 12px;border-radius:6px;margin:10px 0 0;font-size:15px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
+</style>
+
+<style>
+.ficha{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,3vw,30px);max-width:860px;margin:0 auto}
+.cab{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border-bottom:2px solid var(--navy);padding-bottom:12px}
+.cab img{height:52px}.cab div{font-size:12px;font-weight:700;line-height:1.3;text-transform:uppercase}
+.ftit{text-align:center;margin:16px 0 4px;font-size:clamp(19px,2.4vw,22px)}.fsub{text-align:center;color:var(--mut);margin:0 0 14px}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 18px;margin-bottom:14px;font-size:15px}
+.campos b{color:var(--mut);font-weight:600}
+.lbl{font-size:14px;font-weight:700;color:var(--mut);margin:14px 0 6px}
+.alunos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scroll-margin-top:8px}
+.alunos button{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:58px;max-width:200px;text-align:left}
+.alunos button span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}.alunos button b{font:800 18px Archivo,sans-serif;color:var(--navy)}
+.alunos button.on{background:var(--navyf);color:#fff;border-color:var(--navyf)}.alunos button.on b{color:#fff}
+.sect{margin:22px 0 4px;font-size:18px;color:var(--navy)}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.cn small{display:block;color:var(--mut);font-size:14px}.peso{font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
+.cv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-width:48px;min-height:44px;padding:0 8px;border-radius:10px;font-variant-numeric:tabular-nums}
+.chip.on{background:var(--navyf);color:#fff;border-color:var(--navyf)}
+.nin{width:76px;min-height:44px;text-align:right;padding:6px 8px}
+.nin.bad{border-color:#c8202a;background:#c8202a14}
+.helpd{font-size:14px;color:var(--mut)}.helpd summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--navy);font-weight:600}
+.big{font:800 24px Archivo,sans-serif;color:var(--navy);white-space:nowrap}
+.timer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--soft);border-radius:12px;padding:12px 14px;margin:6px 0 4px}
+.timer .tb{display:flex;gap:8px}
+.clock{font:800 38px Archivo,sans-serif;font-variant-numeric:tabular-nums;color:var(--navy);min-width:116px}
+.faixa{font-size:14px;font-weight:700}
+.final{display:flex;justify-content:space-between;gap:16px;align-items:baseline;margin-top:12px;flex-wrap:wrap;font-weight:600}
+.final.fim{border-top:2px solid var(--navy);padding-top:12px}.final.fim .big{font-size:34px}
+.nav2{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:12px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px;align-items:center}
+.acts .sp{flex:1;font-size:14px;color:var(--mut)}
+.acts.sticky{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:2}
+@media(max-width:600px){
+ .main{padding-block:14px 40px}.ficha{border-radius:0;border-inline:0;margin-inline:calc(-1*max(4vw,14px));padding:16px max(4vw,14px)}
+ .cab{grid-template-columns:auto 1fr}.cab img{height:40px}.cab img:last-child{display:none}.cab div{font-size:10.5px}
+ .crow{grid-template-columns:minmax(0,1fr)}.cv{justify-content:space-between}
+ .cv{flex-wrap:nowrap;gap:6px}.chips{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}.chip{min-width:0;padding:0;font-size:15px}.nin{width:62px;flex:none}
+ .timer{justify-content:space-between}.timer #tap{width:100%}
+ .nav2 button{flex:1}.nav2 #rep{order:3;flex-basis:100%}
+ .acts.sticky button{flex:1}.acts .sp{flex-basis:100%}
+}
+</style>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.chks{display:grid;gap:6px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px}
+.chks label{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:400;font-size:15px;margin:0;min-height:34px}
+.chks input{width:20px;min-height:20px}.chks.mods{grid-template-columns:1fr 1fr}
+.lst td button{min-height:36px;padding:0 10px;font-size:14px}
+.res tbody tr.sub td{font-size:14px;color:var(--mut);background:transparent}
+.steps{counter-reset:s;display:grid;gap:12px;padding:0;list-style:none}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 56px;position:relative}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--navyf);color:#fff;display:grid;place-items:center;font-weight:700}
+pre{background:var(--soft);border-radius:8px;padding:10px;font-size:13px;overflow-x:auto}
+.ov{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9}
+.dlg{background:var(--card);border-radius:14px;padding:22px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.dlg h3{margin-bottom:8px}.dlg .acts{margin-top:16px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navyf);color:#fff;padding:10px 18px;border-radius:10px;z-index:10;font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<div id="ov"></div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,query,where,onSnapshot,writeBatch,serverTimestamp,arrayRemove} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {firebaseConfig} from './firebase-config.js';
+{
+const LOGO_CEDUP="data:image/jpeg;base64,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";
+const LOGO_SC="data:image/jpeg;base64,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";
+const K='banca-pi-v3';
+const CRIT={
+ EMIEP:[
+  {n:'Tempo de apresentação',d:'15 minutos (com 2 minutos para mais e para menos).',m:2},
+  {n:'Qualidade dos recursos visuais apresentados',m:1},
+  {n:'Nível de domínio e conhecimento do negócio',m:3},
+  {n:'Oralidade e postura durante a apresentação',m:2},
+  {n:'Capacidade e assertividade no convencimento em responder às questões da banca',m:2}],
+ N1:[
+  {n:'Elementos pré-textuais',m:1},{n:'Elementos textuais – Introdução',m:1},{n:'Fundamentação teórica',m:2},
+  {n:'Metodologia da pesquisa',m:2},{n:'Apresentação dos dados e discussão dos resultados',m:2},{n:'Conclusão',m:2}],
+ N2:[
+  {n:'Qualidade da apresentação',m:1,d:'A exposição foi compreensível? As ideias foram ordenadas logicamente? Os recursos audiovisuais foram usados adequadamente?'},
+  {n:'Segurança e urbanidade',m:2,d:'O aluno respondeu com segurança aos questionamentos? Foi capaz de tratar com adequação as críticas e questionamentos?'},
+  {n:'Domínio do estado-da-arte ou arranjo teórico utilizado',m:2,d:'O aluno mostrou domínio do estado-da-arte sobre o fenômeno de seu projeto? Trabalhou com adequação as dimensões analíticas do fenômeno? Mostrou domínio sobre a teoria de base ou arranjo teórico?'},
+  {n:'Domínio do método',m:2,d:'O aluno mostrou domínio do método utilizado? Mostrou a adequação do método para operacionalizar empiricamente os conceitos e variáveis do estado-da-arte ou arranjo teórico utilizado?'},
+  {n:'Análise e avaliação dos resultados',m:2,d:'Os resultados estão de acordo com o estado-da-arte ou arranjo teórico utilizado? Dialogam com ele e com o delineamento metodológico?'},
+  {n:'Conclusão',m:1,d:'O aluno respondeu às perguntas de pesquisa ou hipóteses formuladas com adequação.'}]
+};
+const MOD={EMIEP:'EMIEP',POS:'Pós-Médio'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=n=>(n==null||isNaN(n))?'–':n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2});
+const num=v=>{if(v===''||v==null)return null;const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x};
+const sum=a=>a.reduce((s,x)=>s+(num(x)||0),0);
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const uid=()=>Math.random().toString(36).slice(2,9);
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dataBR=s=>s?s.split('-').reverse().join('/'):'';
+
+/* ====== DADOS: Firebase (Authentication + Firestore) ====== */
+const CFG_OK=!!(firebaseConfig&&firebaseConfig.apiKey&&!/COLE/i.test(firebaseConfig.apiKey));
+let auth=null,db=null;
+if(CFG_OK){const fapp=initializeApp(firebaseConfig);auth=getAuth(fapp);
+ try{db=initializeFirestore(fapp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(fapp)}}
+let S={users:[],trabalhos:[],aval:{},materiais:[],sessao:null};
+let fbUser=null,pronto=false,unsubs=[];
+function save(){}
+const notasIn=x=>Array.isArray(x)?x:Object.keys(x||{}).sort((a,b)=>a-b).map(k=>x[k]);
+const avIn=d=>{const a={...d};if(a.notas)a.notas=notasIn(d.notas);return a};
+const avOut=(t,mat,a)=>{const o={tid:t.id,mat,mod:t.mod,st:a.st,obs:a.obs||'',em:a.em||null,atualizado:serverTimestamp()};
+ if(t.mod==='EMIEP'){o.notas=Object.fromEntries(a.notas.map((n,i)=>[String(i),n]));o.tempo=a.tempo||0}else{o.n1=a.n1;o.n2=a.n2}return o};
+let tmrAval=null;
+const FS={
+ erro(e){console.error(e);const c=e&&e.code||'';dlg(`<h3>Não foi possível salvar</h3><p>${c.includes('permission')?'Sem permissão para esta ação. Confira com a coordenação se você está na banca e habilitado para a modalidade.':'Verifique a conexão com a internet e tente de novo.'}</p><p class="meta">${esc(c||e.message||'')}</p>`,[{t:'Ok',c:'pri'}])},
+ novoId:()=>doc(collection(db,'trabalhos')).id,
+ aval(t,mat,a,now){const ref=doc(db,'avaliacoes',t.id+'_'+mat);
+  const go=()=>setDoc(ref,avOut(t,mat,a)).then(()=>{const s=document.getElementById('sv');if(s&&a.st!=='enviada')s.textContent='Rascunho salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});
+  clearTimeout(tmrAval);if(now)return go();tmrAval=setTimeout(()=>go().catch(FS.erro),700);return Promise.resolve()},
+ reabrir:(tid,mat)=>updateDoc(doc(db,'avaliacoes',tid+'_'+mat),{st:'rascunho'}).catch(FS.erro),
+ setTrab:o=>{const{id,...r}=o;return setDoc(doc(db,'trabalhos',id),r).catch(FS.erro)},
+ delTrab:(t,mats)=>{const b=writeBatch(db);b.delete(doc(db,'trabalhos',t.id));mats.forEach(m=>b.delete(doc(db,'avaliacoes',t.id+'_'+m)));return b.commit().catch(FS.erro)},
+ setProf:u=>setDoc(doc(db,'professores',u.mat),{nome:u.nome,papel:u.papel,mods:u.mods,uid:null,email:null}).catch(FS.erro),
+ updProf:(u,fora)=>{const b=writeBatch(db);b.update(doc(db,'professores',u.mat),{nome:u.nome,papel:u.papel,mods:u.mods});fora.forEach(t=>b.update(doc(db,'trabalhos',t.id),{aval:arrayRemove(u.mat)}));return b.commit().catch(FS.erro)},
+ delProf:(u,ts)=>{const b=writeBatch(db);b.delete(doc(db,'professores',u.mat));if(u.uid)b.delete(doc(db,'vinculos',u.uid));ts.forEach(t=>b.update(doc(db,'trabalhos',t.id),{aval:arrayRemove(u.mat)}));return b.commit().catch(FS.erro)},
+ unlink:(mat,old)=>{const b=writeBatch(db);b.update(doc(db,'professores',mat),{uid:null,email:null});if(old)b.delete(doc(db,'vinculos',old));return b.commit().catch(FS.erro)},
+ setMat:o=>{const{id,...r}=o;return setDoc(doc(db,'materiais',id),r).catch(FS.erro)},
+ delMat:m=>deleteDoc(doc(db,'materiais',m.id)).catch(FS.erro)
+};
+function autoRender(){if(document.querySelector('#ov .dlg'))return;if(['lista','resultados'].includes(V.tela))render()}
+function ouvir(){
+ unsubs.forEach(f=>f());unsubs=[];const mat=S.sessao,coord=isC(),need=coord?4:3,first=new Set();
+ const tk=k=>{if(!first.has(k)){first.add(k);if(first.size===need){pronto=true;render()}}else if(pronto)autoRender()};
+ const falha=e=>{console.error(e);pronto=true;render();FS.erro(e)};
+ if(coord){
+  unsubs.push(onSnapshot(collection(db,'professores'),s=>{S.users=s.docs.map(d=>({mat:d.id,...d.data()}));if(!me()||me().uid!==fbUser.uid)return desvinculado();tk('p')},falha));
+  unsubs.push(onSnapshot(collection(db,'materiais'),s=>{S.materiais=s.docs.map(d=>({id:d.id,...d.data()}));tk('m')},falha));
+  unsubs.push(onSnapshot(collection(db,'trabalhos'),s=>{S.trabalhos=s.docs.map(d=>({id:d.id,...d.data()}));tk('t')},falha));
+  unsubs.push(onSnapshot(collection(db,'avaliacoes'),s=>{S.aval={};s.docs.forEach(d=>{const x=d.data();S.aval[x.tid+'|'+x.mat]=avIn(x)});tk('a')},falha));
+ }else{
+  unsubs.push(onSnapshot(doc(db,'professores',mat),s=>{if(!s.exists()||s.data().uid!==fbUser.uid)return desvinculado();
+   const antes=JSON.stringify(me()),novo={mat,...s.data()};S.users=[novo];
+   if(novo.papel==='coord'&&first.has('p'))return ouvir();
+   if(first.has('p')&&antes!==JSON.stringify(novo))autoRender();tk('p')},falha));
+  unsubs.push(onSnapshot(query(collection(db,'trabalhos'),where('aval','array-contains',mat)),s=>{S.trabalhos=s.docs.map(d=>({id:d.id,...d.data()}));tk('t')},falha));
+  unsubs.push(onSnapshot(query(collection(db,'avaliacoes'),where('mat','==',mat)),s=>{S.aval={};s.docs.forEach(d=>{const x=d.data();S.aval[x.tid+'|'+x.mat]=avIn(x)});tk('a')},falha));
+ }
+}
+function desvinculado(){unsubs.forEach(f=>f());unsubs=[];signOut(auth);dlg('<h3>Acesso encerrado</h3><p>Esta conta Google não está mais vinculada a uma matrícula ativa. Entre de novo e informe sua matrícula, ou procure a coordenação.</p>',[{t:'Ok',c:'pri'}])}
+async function iniciarSessao(user){
+ const v=await getDoc(doc(db,'vinculos',user.uid));
+ if(v.exists()){const m=v.data().mat,p=await getDoc(doc(db,'professores',m));
+  if(p.exists()&&p.data().uid===user.uid){S.users=[{mat:m,...p.data()}];S.sessao=m;V={tela:'lista',filtro:'todas'};ouvir();return true}}
+ return false}
+if(CFG_OK){
+ getRedirectResult(auth).catch(()=>{});
+ onAuthStateChanged(auth,async user=>{
+  unsubs.forEach(f=>f());unsubs=[];fbUser=user;S={users:[],trabalhos:[],aval:{},materiais:[],sessao:null};pronto=!user;render();
+  if(!user)return;
+  try{if(!(await iniciarSessao(user))){pronto=true;render()}}catch(e){pronto=true;render();FS.erro(e)}
+ });
+}
+async function entrarGoogle(btn){
+ const pv=new GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});btn.disabled=true;
+ try{await signInWithPopup(auth,pv)}catch(e){
+  if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))return signInWithRedirect(auth,pv);
+  if(e.code!=='auth/popup-closed-by-user')dlg(`<h3>Não foi possível entrar</h3><p>${e.code==='auth/unauthorized-domain'?'Este endereço ainda não foi autorizado no Firebase (Authentication › Configurações › Domínios autorizados).':'Tente de novo.'}</p><p class="meta">${esc(e.code||'')}</p>`,[{t:'Ok',c:'pri'}])}
+ finally{btn.disabled=false}}
+async function vincular(m,er,btn){
+ if(!m)return er.textContent='Digite a sua matrícula.';
+ if(!/^[A-Za-z0-9._-]+$/.test(m))return er.textContent='Matrícula inválida.';
+ btn.disabled=true;er.textContent='';
+ try{const p=await getDoc(doc(db,'professores',m));
+  if(!p.exists())return er.textContent='Matrícula não encontrada. Procure a coordenação para ser cadastrado como avaliador.';
+  if(p.data().uid)return er.textContent='Esta matrícula já está vinculada a outra conta Google. Entre com a conta usada no primeiro acesso ou peça à coordenação para desvincular.';
+  const b=writeBatch(db);b.update(doc(db,'professores',m),{uid:fbUser.uid,email:fbUser.email||''});b.set(doc(db,'vinculos',fbUser.uid),{mat:m});await b.commit();
+  toast('Conta vinculada à matrícula '+m);pronto=false;render();await iniciarSessao(fbUser);
+ }catch(e){er.textContent='Não foi possível vincular ('+(e.code||'erro')+'). Tente de novo.'}finally{btn.disabled=false}}
+function carregando(){app.innerHTML='<div class="login"><div class="lbox" style="text-align:center"><p style="margin:0">Carregando…</p></div></div>'}
+function semConfig(){app.innerHTML='<div class="login"><div class="lbox"><h2 style="font-size:24px">Configuração pendente</h2><p>Preencha o arquivo <code>firebase-config.js</code> com os dados do seu projeto no Firebase Console (veja o README).</p></div></div>'}
+
+let V={tela:'lista',filtro:'todas',id:null,edit:null};
+const me=()=>S.users.find(u=>u.mat===S.sessao);
+const isC=()=>me()?.papel==='coord';
+const modsDe=u=>u?.mods?.length?u.mods:['EMIEP','POS'],podeVer=(u,t)=>modsDe(u).includes(t.mod),modsTxt=u=>modsDe(u).map(m=>MOD[m]).join(' e ');
+const nomeDe=e=>S.users.find(u=>u.mat===e)?.nome||e;
+const A=(t,e)=>S.aval[t+'|'+e];
+const app=document.getElementById('app'),ov=document.getElementById('ov');
+
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function dlg(html,btns){ov.innerHTML=`<div class="ov"><div class="dlg" role="dialog" aria-modal="true">${html}<div class="acts">${btns.map((b,i)=>`<button class="${b.c||''}" data-b="${i}">${esc(b.t)}</button>`).join('')}</div></div></div>`;
+ ov.querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{const b=btns[+el.dataset.b];const r=b.f?b.f():undefined;if(r!==false)ov.innerHTML=''})}
+
+function render(){
+ if(!CFG_OK)return semConfig();if(fbUser&&!pronto)return carregando();if(!fbUser)return login();if(!me())return login(true);
+ const u=me(),tabs=[['lista','Minhas avaliações'],...(isC()?[['trabalhos','Trabalhos e banca'],['resultados','Resultados'],['tutoriais','Tutoriais']]:[])];
+ app.innerHTML=`<header class="top"><div class="wrap"><img src="${LOGO_CEDUP}" alt="CEDUP Hermann Hering"><h1>Banca Avaliadora – Projeto Interdisciplinar<small>CEDUP Hermann Hering · EMIEP e Pós-Médio</small></h1>
+ <div class="who"><div class="av">${esc(u.nome.replace(/^Prof(a)?\.\s*/,'').charAt(0))}</div><div>${esc(u.nome)}<br><small>${u.papel==='coord'?'Coordenação':'Avaliador(a)'}</small></div><button id="sair">Sair</button></div></div></header>
+ <nav class="tabs"><div class="wrap">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${V.tela===k||(V.tela==='ficha'&&k==='lista')?'on':''}">${t}</button>`).join('')}</div></nav>
+ <main class="wrap main" id="tela"></main>`;
+ document.getElementById('sair').onclick=()=>{V={tela:'lista',filtro:'todas'};signOut(auth)};
+ app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{V.tela=b.dataset.tab;V.edit=null;render()});
+ ({lista,ficha,trabalhos,resultados,tutoriais,implantacao})[V.tela]();
+ window.scrollTo(0,0);
+}
+
+function login(fa){
+ app.innerHTML=`<div class="login"><div class="lbox"><div class="logos"><img src="${LOGO_SC}" alt="Bandeira de Santa Catarina"><div>Estado de Santa Catarina<br>Secretaria de Estado da Educação<br>CRE – Coordenadoria Regional de Educação<br>CEDUP – Centro de Educação Profissional Hermann Hering</div><img src="${LOGO_CEDUP}" alt="CEDUP Hermann Hering"></div>
+ <h2 id="lt">Banca Avaliadora do Projeto Interdisciplinar</h2><p class="sub">Acesso dos professores avaliadores das bancas do EMIEP e do <span style="white-space:nowrap">Pós-Médio</span>.</p>
+ <button class="gbtn" id="g"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.4-.8-3-.8-4.8s.3-3.3.8-4.8l-7.8-6C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.4 0-11.7-4.1-13.6-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button>
+ <div class="acc" id="acc" hidden></div>
+ <p class="note">Entre com qualquer conta Google. No primeiro acesso, informe a matrícula cadastrada pela coordenação; nos próximos, basta escolher a mesma conta.</p></div></div>`;
+ const lt=document.getElementById('lt'),fit=()=>{if(!lt.isConnected)return removeEventListener('resize',fit);let s=28;lt.style.fontSize=s+'px';while(lt.scrollWidth>lt.clientWidth&&s>11){s-=.5;lt.style.fontSize=s+'px'}};
+ fit();addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);
+ const acc=document.getElementById('acc'),g=document.getElementById('g');
+ if(!fa){g.onclick=()=>entrarGoogle(g);return}
+ g.hidden=true;acc.hidden=false;
+ acc.innerHTML=`<label>Primeiro acesso</label><p style="margin:0 0 10px">Conta <strong style="overflow-wrap:anywhere">${esc(fbUser.email||'')}</strong>. Digite sua matrícula para vincular esta conta. Isso é feito só uma vez; nos próximos acessos basta escolher esta conta.</p>
+ <label for="mt">Matrícula</label><input id="mt" inputmode="numeric" autocomplete="off"><p class="erro" id="me" role="alert"></p>
+ <div class="acts"><button id="mv">Usar outra conta</button><button class="pri" id="mc">Confirmar matrícula</button></div>`;
+ const mt=document.getElementById('mt'),er=document.getElementById('me'),mc=document.getElementById('mc');mt.focus();
+ document.getElementById('mv').onclick=()=>signOut(auth);
+ const ok=()=>vincular(mt.value.trim(),er,mc);mc.onclick=ok;mt.onkeydown=ev=>{if(ev.key==='Enter')ok()};
+}
+
+function status(t,e){const a=A(t,e);return !a?['pen','Pendente']:a.st==='enviada'?['env','Enviada']:['ras','Rascunho']}
+
+function lista(){
+ const el=document.getElementById('tela'),u=me();
+ const mm=modsDe(u);if(mm.length<2)V.filtro='todas';
+ let ts=S.trabalhos.filter(t=>t.aval.includes(u.mat)&&podeVer(u,t));
+ if(V.filtro!=='todas')ts=ts.filter(t=>t.mod===V.filtro);
+ const pend=S.trabalhos.filter(t=>t.aval.includes(u.mat)&&podeVer(u,t)&&A(t.id,u.mat)?.st!=='enviada').length;
+ el.innerHTML=`<div class="bar"><h2>Trabalhos para avaliar <span class="meta">· ${pend} pendente(s)</span></h2>
+ ${mm.length>1?`<div class="seg">${[['todas','Todos'],['EMIEP','EMIEP'],['POS','Pós-Médio']].map(([k,t])=>`<button data-f="${k}" class="${V.filtro===k?'on':''}">${t}</button>`).join('')}</div>`:''}</div>
+ <p class="meta" style="margin:-8px 0 16px">Você está habilitado(a) para avaliar: <b>${modsTxt(u)}</b>.</p>
+ ${ts.length?`<div class="grid">${ts.map(t=>{const[c,s]=status(t.id,u.mat);return`<article class="card"><div><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span> <span class="st ${c}">● ${s}</span></div>
+  <h3>${esc(t.titulo)}</h3><div class="meta">${esc(t.turma)} · ${esc(dataBR(t.data))} · ${esc(t.sala||'')}<br>${t.integrantes.length} integrante(s)</div>
+  <div class="row"><span class="meta">${isC()?`${t.aval.filter(e=>A(t.id,e)?.st==='enviada').length}/${t.aval.length} avaliadores concluíram`:`${t.integrantes.length} integrante(s)`}</span><button class="pri" data-id="${t.id}">${c==='env'?'Ver ficha':'Avaliar'}</button></div></article>`}).join('')}</div>`
+ :`<div class="empty">Nenhum trabalho designado para você${V.filtro!=='todas'?' nesta modalidade':''}.</div>`}`;
+ el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{V.filtro=b.dataset.f;render()});
+ el.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{V.tela='ficha';V.id=b.dataset.id;render()});
+}
+
+/* ---------- FICHA ---------- */
+let tick=null;
+function ficha(){
+ const el=document.getElementById('tela'),t=S.trabalhos.find(x=>x.id===V.id),u=me();
+ if(!t||!podeVer(u,t)){V.tela='lista';return render()}
+ const key=t.id+'|'+u.mat;
+ let a=S.aval[key];
+ if(!a){a=t.mod==='EMIEP'?{st:'rascunho',tempo:0,obs:'',notas:t.integrantes.map(()=>CRIT.EMIEP.map(()=>''))}:{st:'rascunho',obs:'',n1:CRIT.N1.map(()=>''),n2:CRIT.N2.map(()=>'')}}
+ if(t.mod==='EMIEP')while(a.notas.length<t.integrantes.length)a.notas.push(CRIT.EMIEP.map(()=>''));
+ if(V.aj==null||V.aj>=t.integrantes.length)V.aj=0;
+ const lock=a.st==='enviada',dis=lock?'disabled':'';
+ const passos=m=>{const r=[];for(let v=0;v<=m+1e-9;v+=0.5)r.push(Math.round(v*10)/10);return r};
+ const row=(c,i,val,attrs)=>`<div class="crow" ${attrs}><div class="cn"><b>${i+1}. ${c.n}</b> <span class="peso">vale até ${f1(c.m)}</span>${c.d?(c.long?`<details class="helpd"><summary>Ver conceito</summary>${c.d}</details>`:`<small>${c.d}</small>`):''}</div>
+  <div class="cv"><div class="chips">${passos(c.m).map(v=>`<button type="button" class="chip ${num(val)===v?'on':''}" data-v="${v}" ${dis}>${f1(v)}</button>`).join('')}</div>
+  <input class="nin" type="number" inputmode="decimal" step="0.1" min="0" max="${c.m}" value="${val===''||val==null?'':val}" ${dis} aria-label="Nota de ${c.n}, até ${f1(c.m)}"></div></div>`;
+ const cab=`<div class="cab"><img src="${LOGO_SC}" alt="Bandeira de Santa Catarina"><div>Estado de Santa Catarina<br>Secretaria de Estado da Educação<br>CRE – Coordenadoria Regional de Educação<br>CEDUP – Centro de Educação Profissional Hermann Hering</div><img src="${LOGO_CEDUP}" alt="CEDUP Hermann Hering"></div>`;
+ let corpo='';
+ if(t.mod==='EMIEP'){
+  corpo=`<h2 class="ftit">Ficha de Avaliação – Socialização do Plano de Negócios</h2><p class="fsub">Curso ${esc(t.curso)} · EMIEP</p>
+  <div class="campos"><div><b>Data:</b> ${esc(dataBR(t.data))}</div><div><b>Empresa:</b> ${esc(t.titulo)}</div><div><b>Turma:</b> ${esc(t.turma)}</div><div><b>Avaliador(a):</b> ${esc(u.nome)}</div></div>
+  <div class="timer"><span class="clock" id="clk">00:00</span><div class="tb"><button id="tgo" ${dis}>Iniciar</button><button id="trs" ${dis}>Zerar</button></div><span class="faixa" id="fx"></span><button id="tap" hidden ${dis}>Lançar 2,0 no tempo para toda a equipe</button></div>
+  <p class="lbl">Integrantes — toque para avaliar cada um</p>
+  <div class="alunos" role="tablist">${t.integrantes.map((n,j)=>`<button role="tab" data-j="${j}" class="${j===V.aj?'on':''}"><span>${esc(n)}</span><b id="tot${j}"></b></button>`).join('')}</div>
+  <div id="crits"></div>
+  <div class="final"><span id="qual"></span><span class="big" id="totA"></span></div>
+  <div class="nav2"><button id="ant">← Anterior</button>${lock?'':'<button id="rep">Copiar estas notas para toda a equipe</button>'}<button id="prox">Próximo →</button></div>`;
+ }else{
+  const sec=(g,lst,tit)=>`<h3 class="sect">${tit}</h3>${lst.map((c,i)=>row({...c,long:true},i,a[g][i],`data-g="${g}" data-c="${i}"`)).join('')}<div class="final"><span>Média ${g.toUpperCase()}</span><span class="big" id="tot_${g}"></span></div>`;
+  corpo=`<h2 class="ftit">Ficha de Avaliação do Trabalho Interdisciplinar</h2><p class="fsub">Curso: ${esc(t.curso)}</p>
+  <div class="campos"><div><b>Nome do negócio:</b> ${esc(t.titulo)}</div><div><b>Grupo:</b> ${esc(t.integrantes.join(', '))}</div><div><b>Data:</b> ${esc(dataBR(t.data))}</div><div><b>Avaliador(a):</b> ${esc(u.nome)}</div></div>
+  ${sec('n1',CRIT.N1,'1. Apresentação escrita (N1)')}${sec('n2',CRIT.N2,'2. Apresentação oral (N2)')}
+  <div class="final fim"><span>Média final (N1 + N2) / 2</span><span class="big" id="totf"></span></div>
+  <p class="meta">Anotações podem ser realizadas no trabalho escrito individual, que será submetido pelos alunos à banca.</p>`;
+ }
+ el.innerHTML=`<div class="bar"><button id="volta">← Voltar</button><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span></div>
+ <section class="ficha">${cab}${corpo}
+ <label for="obs" style="margin-top:14px">Observações do avaliador</label><textarea id="obs" rows="3" ${dis}>${esc(a.obs||'')}</textarea>
+ <div class="acts sticky"><span class="sp" id="sv">${lock?'Enviada em '+new Date(a.em).toLocaleString('pt-BR'):'Salvo automaticamente como rascunho.'}</span>
+ ${lock?(isC()?'<button id="reab">Reabrir ficha</button>':''):'<button class="pri" id="env">Enviar avaliação</button>'}</div></section>`;
+ document.getElementById('volta').onclick=()=>{clearInterval(tick);V.tela='lista';render()};
+ const persist=now=>{S.aval[key]=a;save();return FS.aval(t,u.mat,a,now)};
+ const totais=()=>{
+  if(t.mod==='EMIEP'){t.integrantes.forEach((_,j)=>{const n=a.notas[j],f=n.filter(v=>v!==''&&v!=null).length;document.getElementById('tot'+j).textContent=f?f1(sum(n)):'–'});
+   const n=a.notas[V.aj],f=n.filter(v=>v!==''&&v!=null).length;document.getElementById('totA').textContent=f1(sum(n));
+   document.getElementById('qual').textContent=`Nota de ${t.integrantes[V.aj]} · ${f}/${CRIT.EMIEP.length} critérios`}
+  else{const n1=sum(a.n1),n2=sum(a.n2);document.getElementById('tot_n1').textContent=f1(n1);document.getElementById('tot_n2').textContent=f1(n2);document.getElementById('totf').textContent=f1((n1+n2)/2)}};
+ const setV=(r,val)=>{const c=+r.dataset.c;if(t.mod==='EMIEP')a.notas[V.aj][c]=val;else a[r.dataset.g][c]=val;persist();totais()};
+ const ligar=root=>root.querySelectorAll('.crow').forEach(r=>{
+  const inp=r.querySelector('.nin'),m=+inp.max;
+  r.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const v=+b.dataset.v;inp.value=v;inp.classList.remove('bad');r.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));setV(r,v)});
+  inp.oninput=()=>{const v=num(inp.value);inp.classList.toggle('bad',v!=null&&(v<0||v>m));r.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',+x.dataset.v===v));setV(r,inp.value===''?'':v)}});
+ if(t.mod==='EMIEP'){
+  const desenha=()=>{const c=document.getElementById('crits');c.innerHTML=CRIT.EMIEP.map((cr,i)=>row(cr,i,a.notas[V.aj][i],`data-c="${i}"`)).join('');ligar(c);
+   el.querySelectorAll('.alunos button').forEach(b=>b.classList.toggle('on',+b.dataset.j===V.aj));totais()};
+  const ir=j=>{V.aj=(j+t.integrantes.length)%t.integrantes.length;desenha();document.querySelector('.alunos').scrollIntoView({behavior:'smooth',block:'start'})};
+  el.querySelectorAll('.alunos button').forEach(b=>b.onclick=()=>{V.aj=+b.dataset.j;desenha()});
+  document.getElementById('ant').onclick=()=>ir(V.aj-1);document.getElementById('prox').onclick=()=>ir(V.aj+1);
+  const rp=document.getElementById('rep');
+  if(rp)rp.onclick=()=>dlg(`<h3>Copiar notas para a equipe?</h3><p>As notas de ${esc(t.integrantes[V.aj])} serão copiadas para todos os integrantes. Depois você pode ajustar cada um.</p>`,[{t:'Cancelar'},{t:'Copiar',c:'pri',f:()=>{const b=a.notas[V.aj];a.notas=a.notas.map(()=>[...b]);persist();desenha();toast('Notas copiadas')}}]);
+  desenha();
+  let run=false,ini=0,base=a.tempo||0;
+  const clk=document.getElementById('clk'),fx=document.getElementById('fx'),go=document.getElementById('tgo'),ap=document.getElementById('tap');
+  const show=s=>{clk.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+   if(!s){fx.textContent='Meta: 15 min (13 a 17)';fx.style.color='';ap.hidden=true;return}
+   const ok=s>=780&&s<=1020;fx.textContent=s<780?'Abaixo de 13 min':ok?'Dentro de 15 ± 2 min':'Acima de 17 min';fx.style.color=ok?'var(--ok)':s>1020?'var(--red)':'var(--warn)';ap.hidden=!(ok&&!run&&!lock)};
+  show(base);clearInterval(tick);
+  go.onclick=()=>{if(run){run=false;base+=Math.floor((Date.now()-ini)/1000);clearInterval(tick);a.tempo=base;persist();go.textContent='Continuar';show(base)}
+   else{run=true;ini=Date.now();go.textContent='Pausar';tick=setInterval(()=>show(base+Math.floor((Date.now()-ini)/1000)),500)}};
+  document.getElementById('trs').onclick=()=>{run=false;clearInterval(tick);base=0;a.tempo=0;persist();go.textContent='Iniciar';show(0)};
+  ap.onclick=()=>{a.notas.forEach(n=>n[0]=2);persist();desenha();toast('2,0 lançado no critério tempo para todos')};
+ }else{ligar(el);totais()}
+ document.getElementById('obs').oninput=e=>{a.obs=e.target.value;persist()};
+ const env=document.getElementById('env');
+ if(env)env.onclick=()=>{
+  const vals=t.mod==='EMIEP'?a.notas.flatMap(n=>n.map((v,i)=>[v,CRIT.EMIEP[i].m])):[...a.n1.map((v,i)=>[v,CRIT.N1[i].m]),...a.n2.map((v,i)=>[v,CRIT.N2[i].m])];
+  const vazio=vals.filter(([v])=>v===''||v==null).length,fora=vals.filter(([v,m])=>v!==''&&v!=null&&(v<0||v>m)).length;
+  if(vazio||fora)return dlg(`<h3>Ficha incompleta</h3><p>${vazio?vazio+' nota(s) sem preenchimento. ':''}${fora?fora+' nota(s) acima do peso do critério.':''}</p>${t.mod==='EMIEP'?'<p class="meta">Confira todos os integrantes nas abas.</p>':''}`,[{t:'Corrigir',c:'pri'}]);
+  dlg(`<h3>Enviar avaliação?</h3><p>Depois de enviada, a ficha fica bloqueada para edição. Só a coordenação pode reabri-la.</p>`,[{t:'Cancelar'},{t:'Enviar',c:'pri',f:()=>{clearInterval(tick);a.st='enviada';a.em=Date.now();persist(true).then(()=>{toast('Avaliação enviada');render()}).catch(err=>{a.st='rascunho';FS.erro(err)});if(!navigator.onLine){toast('Sem internet: a ficha será enviada quando a conexão voltar');render()}}}]);
+ };
+ const re=document.getElementById('reab');
+ if(re)re.onclick=()=>{a.st='rascunho';persist(true);render()};
+}
+
+/* ---------- TRABALHOS (coord) ---------- */
+function trabalhos(){
+ const el=document.getElementById('tela'),e=V.edit,eu=V.editU?S.users.find(u=>u.mat===V.editU):null;
+ const f=e?S.trabalhos.find(x=>x.id===e)||{}:{mod:'EMIEP',curso:'Técnico em Administração',data:hoje(),integrantes:[],aval:[]};
+ el.innerHTML=`<div class="bar"><h2>Trabalhos e composição das bancas</h2></div><div class="two">
+ <section class="card"><h3>Trabalhos cadastrados</h3><div class="scroll"><table class="stack lst"><thead><tr><th>Trabalho</th><th>Modalidade</th><th>Turma</th><th>Banca</th><th></th></tr></thead><tbody>
+ ${S.trabalhos.map(t=>`<tr><td><b>${esc(t.titulo)}</b><br><span class="meta">${t.integrantes.length} integrante(s) · ${esc(dataBR(t.data))}</span></td><td>${MOD[t.mod]}</td><td>${esc(t.turma)}</td><td>${t.aval.map(x=>esc(nomeDe(x))).join('<br>')}</td><td><button data-ed="${t.id}">Editar</button> <button data-del="${t.id}">Excluir</button></td></tr>`).join('')}
+ </tbody></table></div></section>
+ <section class="card"><h3>${e?'Editar trabalho':'Novo trabalho'}</h3>
+ <div class="fgrid"><div><label for="fm">Modalidade</label><select id="fm"><option value="EMIEP" ${f.mod==='EMIEP'?'selected':''}>EMIEP</option><option value="POS" ${f.mod==='POS'?'selected':''}>Pós-Médio</option></select></div>
+ <div><label for="fd">Data</label><input id="fd" type="date" value="${esc(f.data)}"></div></div>
+ <div><label for="ft">Nome do negócio / empresa / projeto</label><input id="ft" value="${esc(f.titulo||'')}"></div>
+ <div class="fgrid"><div><label for="fc">Curso</label><input id="fc" value="${esc(f.curso||'')}"></div><div><label for="fu">Turma</label><input id="fu" value="${esc(f.turma||'')}"></div></div>
+ <div><label for="fs">Local e horário</label><input id="fs" value="${esc(f.sala||'')}"></div>
+ <div><label for="fi">Integrantes (um por linha)</label><textarea id="fi" rows="4">${esc((f.integrantes||[]).join('\n'))}</textarea></div>
+ <div><label>Professores da banca <span class="meta">(só aparecem os habilitados para a modalidade)</span></label><div class="chks" id="chks"></div></div>
+ <div class="acts">${e?'<button id="canc">Cancelar</button>':''}<button class="pri" id="salv">Salvar trabalho</button></div></section>
+ <section class="card"><h3>Professores avaliadores</h3><div class="scroll"><table class="stack lst"><thead><tr><th>Nome</th><th>Matrícula</th><th>Conta Google vinculada</th><th>Avalia</th><th>Perfil</th><th></th></tr></thead><tbody>
+ ${S.users.map(u=>`<tr><td>${esc(u.nome)}</td><td>${esc(u.mat)}</td><td>${u.email?esc(u.email):'<span class="st ras">Aguardando 1º acesso</span>'}</td><td>${modsDe(u).map(m=>`<span class="tag ${m==='POS'?'pos':''}">${MOD[m]}</span>`).join(' ')}</td><td>${u.papel==='coord'?'Coordenação':'Avaliador'}</td><td><button data-eu="${esc(u.mat)}">Editar</button> ${u.mat===S.sessao?'':`${u.email?`<button data-dv="${esc(u.mat)}">Desvincular conta</button> `:''}<button data-du="${esc(u.mat)}">Remover</button>`}</td></tr>`).join('')}</tbody></table></div>
+ <p class="meta">O professor entra com qualquer conta Google. No primeiro acesso informa a matrícula, e essa conta fica vinculada a ela. Use “Desvincular conta” se ele precisar trocar de conta.</p>
+ <h3 style="margin-top:8px" id="uft">${eu?'Editar professor':'Cadastrar professor'}</h3>
+ <div class="fgrid"><div><label for="un">Nome</label><input id="un" value="${esc(eu?.nome||'')}"></div><div><label for="ue">Matrícula</label><input id="ue" inputmode="numeric" autocomplete="off" value="${esc(eu?.mat||'')}" ${eu?'readonly':''}></div>
+ <div><label for="up">Perfil</label><select id="up"><option value="aval">Avaliador</option><option value="coord" ${eu?.papel==='coord'?'selected':''}>Coordenação</option></select></div></div>
+ <div><label>Modalidades que vai avaliar</label><div class="chks mods"><label><input type="checkbox" id="um1" value="EMIEP" ${!eu||modsDe(eu).includes('EMIEP')?'checked':''}>EMIEP</label><label><input type="checkbox" id="um2" value="POS" ${!eu||modsDe(eu).includes('POS')?'checked':''}>Pós-Médio</label></div></div>
+ <div class="acts">${eu?'<button id="ucanc">Cancelar</button>':''}<button class="${eu?'pri':''}" id="uadd">${eu?'Salvar alterações':'Adicionar professor'}</button></div></section></div>`;
+ const chk=()=>{const md=document.getElementById('fm').value,sel=new Set([...el.querySelectorAll('#chks input:checked')].map(i=>i.value));if(!chk.ok){(f.aval||[]).forEach(x=>sel.add(x));chk.ok=1}
+  const us=S.users.filter(u=>modsDe(u).includes(md));
+  document.getElementById('chks').innerHTML=us.length?us.map(u=>`<label><input type="checkbox" value="${esc(u.mat)}" ${sel.has(u.mat)?'checked':''}>${esc(u.nome)} <span class="meta">· mat. ${esc(u.mat)}</span></label>`).join(''):'<span class="meta">Nenhum professor habilitado para esta modalidade.</span>'};
+ chk();document.getElementById('fm').onchange=chk;
+ el.querySelectorAll('[data-eu]').forEach(b=>b.onclick=()=>{V.editU=b.dataset.eu;render();document.getElementById('uft').scrollIntoView({block:'start'})});
+ const uc=document.getElementById('ucanc');if(uc)uc.onclick=()=>{V.editU=null;render()};
+ el.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{V.edit=b.dataset.ed;render()});
+ el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const t=S.trabalhos.find(x=>x.id===b.dataset.del);
+  dlg(`<h3>Excluir trabalho?</h3><p>“${esc(t.titulo)}” e todas as suas fichas de avaliação serão removidos.</p>`,[{t:'Cancelar'},{t:'Excluir',c:'red',f:()=>{FS.delTrab(t,Object.keys(S.aval).filter(k=>k.startsWith(t.id+'|')).map(k=>k.split('|')[1]));S.trabalhos=S.trabalhos.filter(x=>x!==t);for(const k in S.aval)if(k.startsWith(t.id+'|'))delete S.aval[k];save();render()}}])});
+ el.querySelectorAll('[data-du]').forEach(b=>b.onclick=()=>{const m=b.dataset.du,u=S.users.find(x=>x.mat===m);
+  dlg(`<h3>Remover professor?</h3><p>${esc(u.nome)} (mat. ${esc(m)}) sairá de todas as bancas.</p>`,[{t:'Cancelar'},{t:'Remover',c:'red',f:()=>{FS.delProf(u,S.trabalhos.filter(t=>t.aval.includes(m)));S.users=S.users.filter(x=>x.mat!==m);S.trabalhos.forEach(t=>t.aval=t.aval.filter(x=>x!==m));save();render()}}])});
+ el.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{const u=S.users.find(x=>x.mat===b.dataset.dv);
+  dlg(`<h3>Desvincular conta Google?</h3><p>${esc(u.nome)} deixará de entrar com ${esc(u.email)}. No próximo acesso, escolherá uma conta Google e digitará a matrícula de novo. As fichas já lançadas são mantidas.</p>`,[{t:'Cancelar'},{t:'Desvincular',c:'red',f:()=>{FS.unlink(u.mat,u.uid);u.email=null;u.uid=null;save();render()}}])});
+ const c=document.getElementById('canc');if(c)c.onclick=()=>{V.edit=null;render()};
+ document.getElementById('salv').onclick=()=>{
+  const g=id=>document.getElementById(id).value.trim();
+  const o={id:e||FS.novoId?.()||uid(),mod:g('fm'),data:g('fd'),titulo:g('ft'),curso:g('fc'),turma:g('fu'),sala:g('fs'),integrantes:g('fi').split('\n').map(s=>s.trim()).filter(Boolean),aval:[...el.querySelectorAll('#chks input:checked')].map(i=>i.value)};
+  if(!o.titulo||!o.integrantes.length||!o.aval.length)return dlg('<h3>Faltam dados</h3><p>Informe o nome do trabalho, ao menos um integrante e ao menos um professor da banca.</p>',[{t:'Ok',c:'pri'}]);
+  if(e){const i=S.trabalhos.findIndex(x=>x.id===e);S.trabalhos[i]=o}else S.trabalhos.push(o);FS.setTrab(o);
+  V.edit=null;save();toast('Trabalho salvo');render()};
+ document.getElementById('uadd').onclick=()=>{const n=document.getElementById('un').value.trim(),m=document.getElementById('ue').value.trim(),p=document.getElementById('up').value,
+  mods=['um1','um2'].map(id=>document.getElementById(id)).filter(i=>i.checked).map(i=>i.value);
+  if(!n||!m)return dlg('<h3>Dados incompletos</h3><p>Informe o nome e a matrícula do professor.</p>',[{t:'Ok',c:'pri'}]);
+  if(!mods.length)return dlg('<h3>Escolha a modalidade</h3><p>Marque se o professor vai avaliar EMIEP, Pós-Médio ou as duas.</p>',[{t:'Ok',c:'pri'}]);
+  if(!eu){if(S.users.some(u=>u.mat===m))return dlg('<h3>Matrícula já cadastrada</h3><p>Já existe um professor com esta matrícula.</p>',[{t:'Ok',c:'pri'}]);
+   if(!/^[A-Za-z0-9._-]+$/.test(m))return dlg('<h3>Matrícula inválida</h3><p>Use apenas números, letras, ponto, hífen ou sublinhado.</p>',[{t:'Ok',c:'pri'}]);
+   const nu={mat:m,email:null,uid:null,nome:n,papel:p,mods};S.users.push(nu);FS.setProf(nu);save();toast('Professor cadastrado');return render()}
+  const fora=S.trabalhos.filter(t=>t.aval.includes(eu.mat)&&!mods.includes(t.mod));
+  const aplica=()=>{Object.assign(eu,{nome:n,papel:p,mods});FS.updProf(eu,fora);fora.forEach(t=>t.aval=t.aval.filter(x=>x!==eu.mat));V.editU=null;save();toast('Professor atualizado');render()};
+  if(fora.length)return dlg(`<h3>Retirar das bancas?</h3><p>${esc(eu.nome)} está na banca de ${fora.length} trabalho(s) da modalidade que você desmarcou: ${fora.map(t=>'“'+esc(t.titulo)+'”').join(', ')}. Ao salvar, sairá dessas bancas.</p>`,[{t:'Cancelar'},{t:'Salvar e retirar',c:'red',f:aplica}]);
+  aplica()};
+}
+
+/* ---------- RESULTADOS ---------- */
+function calc(t){
+ const env=t.aval.map(e=>A(t.id,e)).filter(a=>a&&a.st==='enviada');
+ if(t.mod==='EMIEP'){const alunos=t.integrantes.map((n,j)=>({n,m:avg(env.map(a=>sum(a.notas[j]||[])))}));return{env,alunos,final:avg(alunos.map(x=>x.m).filter(x=>x!=null))}}
+ const n1=avg(env.map(a=>sum(a.n1))),n2=avg(env.map(a=>sum(a.n2)));return{env,n1,n2,final:n1==null?null:(n1+n2)/2}
+}
+const resLista=()=>S.trabalhos.filter(t=>(V.rf||'todas')==='todas'||t.mod===V.rf);
+function resultados(){
+ const el=document.getElementById('tela'),ts=resLista();
+ el.innerHTML=`<div class="bar"><h2>Resultados consolidados da banca</h2>
+ <div class="seg">${[['todas','Todos'],['EMIEP','EMIEP'],['POS','Pós-Médio']].map(([k,t])=>`<button data-rf="${k}" class="${(V.rf||'todas')===k?'on':''}">${t}</button>`).join('')}</div></div>
+ <div class="exp"><button class="pri" id="pdf">Imprimir / Salvar PDF</button><button id="csv">Copiar planilha (CSV)</button></div>
+ ${ts.length?`<div class="grid">${ts.map(t=>{const r=calc(t),fal=t.aval.filter(e=>A(t.id,e)?.st!=='enviada');return`<article class="card">
+  <div><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span> <span class="st ${r.env.length===t.aval.length?'env':'ras'}">● ${r.env.length}/${t.aval.length} fichas</span></div>
+  <h3>${esc(t.titulo)}</h3><div class="meta">${esc(t.turma)} · ${esc(dataBR(t.data))}</div>
+  <div class="rl">${t.mod==='EMIEP'?r.alunos.map(x=>`<div><span>${esc(x.n)}</span><b>${f1(x.m)}</b></div>`).join(''):`<div><span>N1 – escrita</span><b>${f1(r.n1)}</b></div><div><span>N2 – oral</span><b>${f1(r.n2)}</b></div>`}</div>
+  <div class="final fim"><span>${t.mod==='EMIEP'?'Média da equipe':'Média final (N1+N2)/2'}</span><span class="big">${f1(r.final)}</span></div>
+  ${fal.length?`<div class="meta">Aguardando: ${fal.map(e=>esc(nomeDe(e))).join(', ')}</div>`:''}
+  <details class="helpd"><summary>Fichas da banca</summary>${t.aval.map(e=>{const a=A(t.id,e),[c,s]=status(t.id,e);return`<div class="fl"><span>${esc(nomeDe(e))}</span><span class="st ${c}">● ${s}</span>${a?.st==='enviada'?`<button data-ro="${esc(t.id+'|'+e)}">Reabrir</button>`:''}</div>`}).join('')}</details></article>`}).join('')}</div>`:'<div class="empty">Nenhum trabalho nesta modalidade.</div>'}
+ <p class="meta">A média é a média aritmética das fichas enviadas pelos professores da banca. No EMIEP a nota é individual por integrante; no Pós-Médio, a média final é (N1 + N2) / 2 do grupo. O PDF segue o filtro selecionado e traz o detalhamento por avaliador e espaço para assinaturas.</p>`;
+ el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{V.rf=b.dataset.rf;render()});
+ el.querySelectorAll('[data-ro]').forEach(b=>b.onclick=()=>{const[tid,m]=b.dataset.ro.split('|'),t=S.trabalhos.find(x=>x.id===tid);
+  dlg(`<h3>Reabrir ficha?</h3><p>A ficha de ${esc(nomeDe(m))} para “${esc(t.titulo)}” volta a ser rascunho e o professor poderá corrigir e enviar de novo.</p>`,[{t:'Cancelar'},{t:'Reabrir',c:'pri',f:()=>{S.aval[tid+'|'+m].st='rascunho';FS.reabrir(tid,m);save();toast('Ficha reaberta');render()}}])});
+ document.getElementById('pdf').onclick=e=>gerarPDF(e.currentTarget);
+ document.getElementById('csv').onclick=async()=>{
+  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',L=[['Trabalho','Modalidade','Turma','Integrante','Fichas enviadas','N1','N2','Media final'].join(';')];
+  const n=x=>x==null?'':x.toFixed(2).replace('.',',');
+  resLista().forEach(t=>{const r=calc(t);if(t.mod==='EMIEP')r.alunos.forEach(x=>L.push([q(t.titulo),MOD[t.mod],q(t.turma),q(x.n),r.env.length,'','',n(x.m)].join(';')));
+   else L.push([q(t.titulo),MOD[t.mod],q(t.turma),q(t.integrantes.join(', ')),r.env.length,n(r.n1),n(r.n2),n(r.final)].join(';'))});
+  const txt=L.join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('Planilha copiada — cole no Excel ou Planilhas')}
+  catch(e){dlg(`<h3>Copie a planilha</h3><textarea rows="10" readonly>${esc(txt)}</textarea>`,[{t:'Fechar',c:'pri'}])}};
+}
+
+/* ---------- PDF ---------- */
+const carregar=src=>new Promise((ok,err)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=err;document.head.appendChild(s)});
+async function gerarPDF(btn){
+ const ts=resLista();
+ if(!ts.length)return toast('Nenhum trabalho para imprimir');
+ const txt0=btn.textContent;btn.disabled=true;btn.textContent='Gerando PDF…';
+ try{
+  await carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  await carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,M=14,NAVY=[27,42,107];
+  const n2=x=>x==null?'–':x.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const cab=()=>{doc.addImage(LOGO_SC,'JPEG',M,10,22,16);doc.addImage(LOGO_CEDUP,'JPEG',W-M-22,10,22,16);
+   doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(0);
+   ['ESTADO DE SANTA CATARINA','SECRETARIA DE ESTADO DA EDUCAÇÃO','CRE – COORDENADORIA REGIONAL DE EDUCAÇÃO','CEDUP – CENTRO DE EDUCAÇÃO PROFISSIONAL HERMANN HERING'].forEach((l,i)=>doc.text(l,W/2,13+i*4,{align:'center'}));
+   doc.setDrawColor(...NAVY);doc.setLineWidth(.6);doc.line(M,30,W-M,30)};
+  cab();
+  const filtro={todas:'EMIEP e Pós-Médio',EMIEP:'EMIEP',POS:'Pós-Médio'}[V.rf||'todas'];
+  doc.setFontSize(14);doc.setTextColor(...NAVY);doc.text('Resultado consolidado da banca – Projeto Interdisciplinar',W/2,39,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(80);
+  doc.text(`Modalidade: ${filtro}   ·   Emitido em ${new Date().toLocaleString('pt-BR')} por ${me().nome}`,W/2,45,{align:'center'});
+  let y=52;
+  const base={theme:'grid',margin:{left:M,right:M,top:36},styles:{font:'helvetica',fontSize:9,cellPadding:1.8,lineColor:[200,205,220],lineWidth:.2,textColor:20},headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold'},didDrawPage:d=>{if(d.pageNumber>1)cab()}};
+  ts.forEach((t,k)=>{
+   const r=calc(t),envE=t.aval.filter(e=>A(t.id,e)?.st==='enviada'),fal=t.aval.filter(e=>!envE.includes(e));
+   const est=(t.mod==='EMIEP'?t.integrantes.length:t.aval.length)*7+40+Math.ceil(t.aval.length/3)*14;
+   if(y+est>282&&y>60){doc.addPage();cab();y=38}
+   doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(...NAVY);
+   const tl=doc.splitTextToSize(`${k+1}. ${t.titulo}`,W-2*M);doc.text(tl,M,y);y+=tl.length*5;
+   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(70);
+   doc.text(`${MOD[t.mod]} · ${t.curso} · Turma ${t.turma} · ${dataBR(t.data)}${t.sala?' · '+t.sala:''} · Fichas enviadas: ${envE.length}/${t.aval.length}`,M,y,{maxWidth:W-2*M});y+=4;
+   let head,body,foot;
+   if(t.mod==='EMIEP'){
+    head=[['Integrante',...envE.map(e=>nomeDe(e)),'Média']];
+    body=t.integrantes.map((n,j)=>[n,...envE.map(e=>n2(sum(A(t.id,e).notas[j]||[]))),n2(r.alunos[j].m)]);
+    foot=[['Média da equipe',...envE.map(()=>''),n2(r.final)]];
+   }else{
+    head=[['Avaliador(a)','N1 – escrita','N2 – oral','Média (N1+N2)/2']];
+    body=envE.map(e=>{const a=A(t.id,e),x=sum(a.n1),z=sum(a.n2);return[nomeDe(e),n2(x),n2(z),n2((x+z)/2)]});
+    foot=[['Média da banca',n2(r.n1),n2(r.n2),n2(r.final)]];
+    doc.text('Grupo: '+t.integrantes.join(', '),M,y+3,{maxWidth:W-2*M});y+=5;
+   }
+   doc.autoTable({...base,startY:y,head,body:body.length?body:[[ 'Nenhuma ficha enviada',...head[0].slice(1).map(()=>'') ]],foot,
+    footStyles:{fillColor:[238,241,249],textColor:[27,42,107],fontStyle:'bold'},didParseCell:d=>{if(d.column.index>0)d.cell.styles.halign='right'}});
+   y=doc.lastAutoTable.finalY+5;
+   doc.setFontSize(8.5);doc.setTextColor(90);
+   const obs=envE.map(e=>[nomeDe(e),A(t.id,e).obs]).filter(([,o])=>o&&o.trim());
+   if(fal.length){doc.text('Aguardando ficha: '+fal.map(nomeDe).join(', '),M,y,{maxWidth:W-2*M});y+=5}
+   obs.forEach(([n,o])=>{const l=doc.splitTextToSize(`Obs. ${n}: ${o}`,W-2*M);if(y+l.length*4>280){doc.addPage();cab();y=38}doc.text(l,M,y);y+=l.length*4});
+   // assinaturas
+   const cols=Math.min(3,t.aval.length),cw=(W-2*M)/cols;
+   const linhas=Math.ceil(t.aval.length/cols);
+   if(y+linhas*14+6>285){doc.addPage();cab();y=38}
+   y+=10;doc.setFont('helvetica','normal');doc.setTextColor(60);doc.setDrawColor(120);doc.setLineWidth(.2);
+   t.aval.forEach((e,i)=>{const cx=M+(i%cols)*cw,cy=y+Math.floor(i/cols)*14;doc.line(cx+4,cy,cx+cw-4,cy);doc.setFontSize(8);doc.text(nomeDe(e),cx+cw/2,cy+4,{align:'center'})});
+   y+=linhas*14+4;
+  });
+  const p=doc.getNumberOfPages();
+  for(let i=1;i<=p;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(`Banca Avaliadora – Projeto Interdisciplinar · CEDUP Hermann Hering · página ${i} de ${p}`,W/2,292,{align:'center'})}
+  const dt=new Date(),p2=x=>String(x).padStart(2,'0'),nome=`Resultados Banca PI - ${filtro} - ${p2(dt.getDate())}-${p2(dt.getMonth()+1)}-${dt.getFullYear()} ${p2(dt.getHours())}h${p2(dt.getMinutes())}.pdf`;
+  const blob=doc.output('blob');
+  let dl=null;try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){}
+  if(dl){try{await dl.save({filename:nome,data:blob});toast('PDF salvo — abra-o para imprimir')}catch(e){if(e&&e.code!=='declined')abrirPDF(blob)}}
+  else if(location.protocol.startsWith('http')&&!window.claude){doc.save(nome)}
+  else abrirPDF(blob);
+ }catch(e){dlg('<h3>Não foi possível gerar o PDF</h3><p>Verifique a conexão com a internet e tente de novo.</p>',[{t:'Ok',c:'pri'}])}
+ finally{btn.disabled=false;btn.textContent=txt0}
+}
+function abrirPDF(blob){const u=URL.createObjectURL(blob);dlg(`<h3>PDF pronto</h3><p>Toque para abrir o PDF; no visualizador use Imprimir ou Compartilhar › Salvar.</p><p><a class="lk" href="${u}" target="_blank" rel="noopener">Abrir PDF dos resultados</a></p>`,[{t:'Fechar'}])}
+
+/* ---------- TUTORIAIS (coord) ---------- */
+const TUT=[
+ {t:'Primeiro acesso',p:['Abra o link da plataforma enviado pela coordenação. No celular, você pode usar “Adicionar à tela inicial” para abrir como um aplicativo.','Toque em “Entrar com Google”.','Escolha a conta Google que você vai usar sempre (pode ser Gmail, institucional ou outra).','Digite a sua matrícula e toque em “Confirmar matrícula”. Isso é feito uma única vez.','Nos próximos acessos, basta tocar em “Entrar com Google” e escolher a mesma conta.'],a:'A primeira conta usada fica vinculada à sua matrícula. Se precisar trocar de conta, peça à coordenação para desvincular.'},
+ {t:'Encontrar os trabalhos da sua banca',p:['Na aba “Minhas avaliações” aparecem apenas os trabalhos em que você está na banca, e só da(s) modalidade(s) que a coordenação liberou para você (EMIEP, Pós-Médio ou as duas).','Se você avalia as duas modalidades, use os botões Todos, EMIEP ou Pós-Médio para filtrar.','Cada trabalho mostra a situação da sua ficha: Pendente, Rascunho ou Enviada.','Toque em “Avaliar” para abrir a ficha.']},
+ {t:'Avaliar um trabalho do EMIEP (Plano de Negócios)',p:['No início da apresentação, toque em “Iniciar” no cronômetro; ao final, toque em “Pausar”.','Se o tempo ficar entre 13 e 17 minutos, toque em “Lançar 2,0 no tempo para toda a equipe”.','A nota é individual: toque no nome de cada integrante para avaliá-lo.','Em cada critério, toque na nota (0,0 / 0,5 / 1,0…) ou digite um valor com decimal no campo ao lado.','Use “Próximo” para passar ao integrante seguinte. Se as notas forem parecidas, use “Copiar estas notas para toda a equipe” e depois ajuste.','A nota final de cada integrante é somada automaticamente.'],a:'Critérios: tempo (2,0), recursos visuais (1,0), domínio do negócio (3,0), oralidade e postura (2,0), respostas à banca (2,0).'},
+ {t:'Avaliar um trabalho do Pós-Médio',p:['A ficha tem duas partes: N1 – apresentação escrita e N2 – apresentação oral.','Toque na nota de cada critério ou digite o valor com decimal.','Na parte oral, toque em “Ver conceito” para ler o que avaliar em cada critério.','A média de cada parte e a média final (N1 + N2) / 2 são calculadas automaticamente.']},
+ {t:'Enviar a avaliação',p:['Tudo o que você lança é salvo sozinho como rascunho; dá para sair e voltar depois.','Escreva observações no campo “Observações do avaliador”, se quiser.','Toque em “Enviar avaliação”. A plataforma avisa se faltar alguma nota ou se alguma passar do peso do critério.','Depois de enviada, a ficha fica bloqueada. Para corrigir, peça à coordenação para reabrir.']}
+];
+function tutoriais(){
+ const el=document.getElementById('tela'),M=S.materiais||[];
+ el.innerHTML=`<div class="bar"><h2>Tutoriais para os professores</h2></div>
+ <div class="exp"><button class="pri" id="tpdf">Baixar guia completo (PDF)</button><button id="twa">Copiar guia para WhatsApp/e-mail</button></div>
+ <p class="meta" style="max-width:70ch">Guia passo a passo do avaliador, do primeiro acesso ao envio da ficha. Baixe o PDF ou copie o texto para enviar aos professores antes das bancas.</p>
+ <div class="tuts">${TUT.map((s,i)=>`<details class="card tut" ${i?'':'open'}><summary><span class="tn">${i+1}</span><h3>${s.t}</h3></summary>
+  <ol>${s.p.map(x=>`<li>${x}</li>`).join('')}</ol>${s.a?`<p class="aviso">${s.a}</p>`:''}
+  <div class="acts"><button data-tc="${i}">Copiar este passo</button></div></details>`).join('')}</div>
+ <h3 class="sect" style="margin-top:28px">Materiais adicionais</h3>
+ <p class="meta" style="max-width:70ch">Cadastre aqui os tutoriais que forem produzidos depois (vídeos, PDFs, apresentações), com o link do Google Drive, YouTube ou outro local, para copiar e enviar aos professores.</p>
+ ${M.length?`<div class="grid">${M.map(m=>`<article class="card"><div><span class="tag">${esc(m.tipo)}</span></div><h3>${esc(m.titulo)}</h3>${m.desc?`<div class="meta">${esc(m.desc)}</div>`:''}
+  <div class="row">${/^https:\/\//.test(m.link)?`<a class="lk" href="${esc(m.link)}" target="_blank" rel="noopener">Abrir</a>`:''}<button data-ml="${m.id}">Copiar link</button><button data-mx="${m.id}">Excluir</button></div></article>`).join('')}</div>`
+ :'<div class="empty">Nenhum material adicional cadastrado ainda.</div>'}
+ <section class="card" style="margin-top:14px"><h3>Adicionar material</h3>
+ <div class="fgrid"><div><label for="mt1">Título</label><input id="mt1" placeholder="Ex.: Vídeo – como avaliar no EMIEP"></div>
+ <div><label for="mt2">Tipo</label><select id="mt2"><option>Vídeo</option><option>PDF</option><option>Apresentação</option><option>Outro</option></select></div></div>
+ <div><label for="mt3">Link (https://…)</label><input id="mt3" type="url" inputmode="url"></div>
+ <div><label for="mt4">Descrição (opcional)</label><input id="mt4"></div>
+ <div class="acts"><button class="pri" id="madd">Adicionar material</button></div></section>`;
+ const txt=i=>`*${i+1}. ${TUT[i].t}*\n`+TUT[i].p.map((x,k)=>`${k+1}) ${x}`).join('\n')+(TUT[i].a?`\n⚠ ${TUT[i].a}`:'');
+ const copiar=async s=>{try{await navigator.clipboard.writeText(s);toast('Texto copiado')}catch(e){dlg(`<h3>Copie o texto</h3><textarea rows="12" readonly>${esc(s)}</textarea>`,[{t:'Fechar',c:'pri'}])}};
+ el.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>copiar(txt(+b.dataset.tc)));
+ document.getElementById('twa').onclick=()=>copiar('*Banca Avaliadora – Projeto Interdisciplinar*\n*Guia do professor avaliador – CEDUP Hermann Hering*\n\n'+TUT.map((_,i)=>txt(i)).join('\n\n'));
+ document.getElementById('tpdf').onclick=e=>pdfGuia(e.currentTarget);
+ el.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>copiar(S.materiais.find(m=>m.id===b.dataset.ml).link));
+ el.querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>{const m=S.materiais.find(x=>x.id===b.dataset.mx);
+  dlg(`<h3>Excluir material?</h3><p>“${esc(m.titulo)}” será removido da lista.</p>`,[{t:'Cancelar'},{t:'Excluir',c:'red',f:()=>{FS.delMat(m);S.materiais=S.materiais.filter(x=>x!==m);save();render()}}])});
+ document.getElementById('madd').onclick=()=>{const g=id=>document.getElementById(id).value.trim(),o={id:uid(),titulo:g('mt1'),tipo:g('mt2'),link:g('mt3'),desc:g('mt4')};
+  if(!o.titulo||!/^https:\/\/\S+$/.test(o.link))return dlg('<h3>Dados incompletos</h3><p>Informe o título e um link começando com https://</p>',[{t:'Ok',c:'pri'}]);
+  S.materiais=[...M,o];FS.setMat(o);save();toast('Material adicionado');render()};
+}
+async function pdfGuia(btn){
+ const t0=btn.textContent;btn.disabled=true;btn.textContent='Gerando PDF…';
+ try{
+  await carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,Mg=16,NAVY=[27,42,107];
+  const cab=()=>{doc.addImage(LOGO_SC,'JPEG',Mg,10,22,16);doc.addImage(LOGO_CEDUP,'JPEG',W-Mg-22,10,22,16);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(0);
+   ['ESTADO DE SANTA CATARINA','SECRETARIA DE ESTADO DA EDUCAÇÃO','CRE – COORDENADORIA REGIONAL DE EDUCAÇÃO','CEDUP – CENTRO DE EDUCAÇÃO PROFISSIONAL HERMANN HERING'].forEach((l,i)=>doc.text(l,W/2,13+i*4,{align:'center'}));
+   doc.setDrawColor(...NAVY);doc.setLineWidth(.6);doc.line(Mg,30,W-Mg,30)};
+  cab();doc.setFontSize(15);doc.setTextColor(...NAVY);doc.text('Guia do professor avaliador',W/2,40,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(80);doc.text('Banca Avaliadora – Projeto Interdisciplinar · EMIEP e Pós-Médio',W/2,46,{align:'center'});
+  let y=56;const nova=h=>{if(y+h>282){doc.addPage();cab();y=40}};
+  TUT.forEach((s,i)=>{nova(16);doc.setFillColor(...NAVY);doc.circle(Mg+3.5,y-1.5,3.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(255);doc.text(String(i+1),Mg+3.5,y,{align:'center'});
+   doc.setFontSize(12);doc.setTextColor(...NAVY);doc.text(s.t,Mg+10,y);y+=7;doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(30);
+   s.p.forEach((x,k)=>{const l=doc.splitTextToSize(x,W-2*Mg-16);nova(l.length*5+1);doc.text(`${k+1})`,Mg+10,y);doc.text(l,Mg+16,y);y+=l.length*5+1.5});
+   if(s.a){const l=doc.splitTextToSize('Atenção: '+s.a,W-2*Mg-14);nova(l.length*5+6);doc.setFillColor(238,241,249);doc.rect(Mg+8,y-3.5,W-2*Mg-8,l.length*5+3,'F');doc.setTextColor(...NAVY);doc.text(l,Mg+11,y);y+=l.length*5+3}
+   y+=6});
+  const M=(S.materiais||[]);
+  if(M.length){nova(14);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...NAVY);doc.text('Materiais complementares',Mg,y);y+=7;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(30);
+   M.forEach(m=>{const l=doc.splitTextToSize(`${m.tipo} – ${m.titulo}: ${m.link}`,W-2*Mg);nova(l.length*5);doc.text(l,Mg,y);y+=l.length*5+1})}
+  const p=doc.getNumberOfPages();for(let i=1;i<=p;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(`Guia do professor avaliador · CEDUP Hermann Hering · página ${i} de ${p}`,W/2,292,{align:'center'})}
+  await salvarPDF(doc,'Guia do Professor Avaliador - Banca PI.pdf');
+ }catch(e){dlg('<h3>Não foi possível gerar o PDF</h3><p>Verifique a conexão com a internet e tente de novo.</p>',[{t:'Ok',c:'pri'}])}
+ finally{btn.disabled=false;btn.textContent=t0}
+}
+async function salvarPDF(doc,nome){
+ const blob=doc.output('blob');let dl=null;try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){}
+ if(dl){try{await dl.save({filename:nome,data:blob});toast('PDF salvo')}catch(e){if(e&&e.code!=='declined')abrirPDF(blob)}}
+ else if(location.protocol.startsWith('http')&&!window.claude)doc.save(nome);else abrirPDF(blob);
+}
+
+function implantacao(){
+ document.getElementById('tela').innerHTML=`<div class="bar"><h2>Caminho até a versão definitiva</h2></div>
+ <p class="meta" style="max-width:70ch">Este protótipo serve para validar as telas, as fichas e as regras de cálculo com a equipe. Os passos abaixo levam ao sistema publicado, com login Google real e dados compartilhados entre os professores.</p>
+ <ol class="steps">
+ <li><b>Validar o protótipo</b> — testar com professores das duas modalidades e ajustar critérios, pesos, textos e o fluxo de envio.</li>
+ <li><b>GitHub</b> — criar o repositório (ex.: <code>banca-projeto-interdisciplinar</code>), subir os arquivos e ativar o GitHub Pages.</li>
+ <li><b>Firebase Console</b> — criar o projeto, ativar Authentication › Google, incluir o domínio <code>usuario.github.io</code> em Domínios autorizados e criar o Firestore.</li>
+ <li><b>Estrutura de dados</b> — coleções <code>professores</code> (id = matrícula; nome, perfil, modalidades que avalia e uid/e-mail da conta vinculada), <code>trabalhos</code> e <code>avaliacoes</code> (id = trabalho_matrícula). O vínculo do primeiro acesso grava o uid da conta Google na matrícula, só se ela ainda estiver livre.
+ <pre>// Regra essencial: cada professor só grava a própria ficha
+match /avaliacoes/{id} {
+  allow read: if isCoord() || (resource.data.mat == minhaMatricula()
+                && resource.data.modalidade in minhasModalidades());
+  allow write: if isCoord() || (request.resource.data.mat == minhaMatricula()
+                 && resource.data.status != 'enviada');
+}</pre></li>
+ <li><b>Restringir o acesso</b> — qualquer conta Google pode iniciar o login, mas só entra quem informar uma matrícula cadastrada pela coordenação e ainda não vinculada.</li>
+ <li><b>Recursos futuros</b> — exportar fichas em PDF com o cabeçalho oficial, ata da banca, ranking por turma e painel em tempo real para a coordenação.</li>
+ </ol>`;
+}
+
+render();
+}
+</script>
+</body>
+</html>
