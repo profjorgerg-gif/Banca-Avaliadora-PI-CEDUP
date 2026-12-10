@@ -21,6 +21,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0d1330);--card:light-dark(#fff,#161e45);--ink:light-dark(#141a33,#e9ecf8);--mut:light-dark(#5a6180,#a5acca);--navy:light-dark(#1b2a6b,#9fb0ff);--navyf:#1b2a6b;--red:light-dark(#c8202a,#ff7b7b);--ok:light-dark(#22743a,#6fd48c);--warn:light-dark(#9a5b00,#ffc163);--line:light-dark(#dde2ee,#2b3568);--soft:light-dark(#eef1f9,#1d2655)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
@@ -85,6 +86,7 @@ label{font-size:14px;font-weight:600;color:var(--mut);display:block;margin-botto
 .tut ol{margin:10px 0 0;padding-left:22px}.tut li{margin:6px 0}.aviso{background:var(--soft);border-left:4px solid #c8202a;padding:10px 12px;border-radius:6px;margin:10px 0 0;font-size:15px}
 .cal{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);color:var(--ink);font-weight:400;font-size:15px;margin:0;min-height:40px;cursor:pointer}.cal input{width:20px;min-height:20px;flex:none}.cal span{flex:1}.cal b{font-variant-numeric:tabular-nums}.cal.off{opacity:.55;cursor:default}
 .cfgc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}.cfgc summary::-webkit-details-marker{display:none}.cfgc summary h3::after{content:" ▾";color:var(--mut)}.cfgc{margin-bottom:14px;gap:12px}
+.vid video{width:100%;aspect-ratio:720/1558;max-height:560px;background:#0d1330;border-radius:10px;object-fit:contain}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
 </style>
 
@@ -288,14 +290,14 @@ function dlg(html,btns){ov.innerHTML=`<div class="ov"><div class="dlg" role="dia
 
 function render(){
  if(!CFG_OK)return semConfig();if(fbUser&&!pronto)return carregando();if(!fbUser)return login();if(!me())return login(true);
- const u=me(),tabs=[['lista','Minhas avaliações'],...(isC()?[['trabalhos','Trabalhos e banca'],['resultados','Resultados'],['certificados','Certificados'],['tutoriais','Tutoriais']]:[])];
+ const u=me(),tabs=[['lista','Minhas avaliações'],...(isC()?[['trabalhos','Trabalhos e banca'],['resultados','Resultados'],['certificados','Certificados'],['tutoriais','Tutoriais']]:[]),['ajuda','Ajuda']];
  app.innerHTML=`<header class="top"><div class="wrap"><img src="${LOGO_CEDUP}" alt="CEDUP Hermann Hering"><h1>Banca Avaliadora – Projeto Interdisciplinar<small>CEDUP Hermann Hering · EMIEP e Pós-Médio</small></h1>
  <div class="who"><div class="av">${esc(u.nome.replace(/^Prof(a)?\.\s*/,'').charAt(0))}</div><div>${esc(u.nome)}<br><small>${u.papel==='coord'?'Coordenação':'Avaliador(a)'}</small></div><button id="sair">Sair</button></div></div></header>
  <nav class="tabs"><div class="wrap">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${V.tela===k||(V.tela==='ficha'&&k==='lista')?'on':''}">${t}</button>`).join('')}</div></nav>
  <main class="wrap main" id="tela"></main>`;
  document.getElementById('sair').onclick=()=>{V={tela:'lista',filtro:'todas'};signOut(auth)};
  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{V.tela=b.dataset.tab;V.edit=null;render()});
- ({lista,ficha,trabalhos,resultados,certificados,tutoriais,implantacao})[V.tela]();
+ ({lista,ficha,trabalhos,resultados,certificados,tutoriais,ajuda,implantacao})[V.tela]();
  window.scrollTo(0,0);
 }
 
@@ -331,7 +333,7 @@ function lista(){
  <p class="meta" style="margin:-8px 0 16px">Você está habilitado(a) para avaliar: <b>${modsTxt(u)}</b>.</p>
  ${ts.length?`<div class="grid">${ts.map(t=>{const[c,s]=status(t.id,u.mat);return`<article class="card"><div><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span> <span class="st ${c}">● ${s}</span></div>
   <h3>${esc(t.titulo)}</h3><div class="meta">${esc(t.turma)} · ${esc(dataBR(t.data))} · ${esc(t.sala||'')}<br>${t.integrantes.length} integrante(s)</div>
-  <div class="row"><span class="meta">${isC()?`${t.aval.filter(e=>A(t.id,e)?.st==='enviada').length}/${t.aval.length} avaliadores concluíram`:`${t.integrantes.length} integrante(s)`}</span><button class="pri" data-id="${t.id}">${c==='env'?'Ver ficha':'Avaliar'}</button></div></article>`}).join('')}</div>`
+  <div class="row"><span class="meta">${isC()?`${t.aval.filter(e=>A(t.id,e)?.st==='enviada').length}/${t.aval.length} avaliadores concluíram`:''}</span><button class="pri" data-id="${t.id}">${c==='env'?'Ver ficha':'Avaliar'}</button></div></article>`}).join('')}</div>`
  :`<div class="empty">Nenhum trabalho designado para você${V.filtro!=='todas'?' nesta modalidade':''}.</div>`}`;
  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{V.filtro=b.dataset.f;render()});
  el.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{V.tela='ficha';V.id=b.dataset.id;render()});
@@ -597,6 +599,10 @@ function tutoriais(){
  <div class="tuts">${TUT.map((s,i)=>`<details class="card tut" ${i?'':'open'}><summary><span class="tn">${i+1}</span><h3>${s.t}</h3></summary>
   <ol>${s.p.map(x=>`<li>${x}</li>`).join('')}</ol>${s.a?`<p class="aviso">${s.a}</p>`:''}
   <div class="acts"><button data-tc="${i}">Copiar este passo</button></div></details>`).join('')}</div>
+ <h3 class="sect" style="margin-top:28px">Vídeos tutoriais</h3>
+ <p class="meta" style="max-width:70ch">Os professores também assistem pela aba <b>Ajuda</b> da plataforma. Copie os links para enviar por WhatsApp ou e-mail.</p>
+ <div class="card">${VIDEOS.map((v,i)=>`<div class="fl"><span>${i+1}. ${v.t} <span class="meta">(${v.d})</span></span><button data-vl="${i}">Copiar link</button></div>`).join('')}
+ <div class="acts"><button class="pri" id="vall">Copiar todos os links</button></div></div>
  <h3 class="sect" style="margin-top:28px">Materiais adicionais</h3>
  <p class="meta" style="max-width:70ch">Cadastre aqui os tutoriais que forem produzidos depois (vídeos, PDFs, apresentações), com o link do Google Drive, YouTube ou outro local, para copiar e enviar aos professores.</p>
  ${M.length?`<div class="grid">${M.map(m=>`<article class="card"><div><span class="tag">${esc(m.tipo)}</span></div><h3>${esc(m.titulo)}</h3>${m.desc?`<div class="meta">${esc(m.desc)}</div>`:''}
@@ -611,6 +617,8 @@ function tutoriais(){
  const txt=i=>`*${i+1}. ${TUT[i].t}*\n`+TUT[i].p.map((x,k)=>`${k+1}) ${x}`).join('\n')+(TUT[i].a?`\n⚠ ${TUT[i].a}`:'');
  const copiar=async s=>{try{await navigator.clipboard.writeText(s);toast('Texto copiado')}catch(e){dlg(`<h3>Copie o texto</h3><textarea rows="12" readonly>${esc(s)}</textarea>`,[{t:'Fechar',c:'pri'}])}};
  el.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>copiar(txt(+b.dataset.tc)));
+ el.querySelectorAll('[data-vl]').forEach(b=>b.onclick=()=>copiar(urlVideo(VIDEOS[+b.dataset.vl].f)));
+ document.getElementById('vall').onclick=()=>copiar('*Vídeos tutoriais – Banca Avaliadora PI*\n\n'+VIDEOS.map((v,i)=>`${i+1}. ${v.t} (${v.d})\n${urlVideo(v.f)}`).join('\n\n'));
  document.getElementById('twa').onclick=()=>copiar('*Banca Avaliadora – Projeto Interdisciplinar*\n*Guia do professor avaliador – CEDUP Hermann Hering*\n\n'+TUT.map((_,i)=>txt(i)).join('\n\n'));
  document.getElementById('tpdf').onclick=e=>pdfGuia(e.currentTarget);
  el.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>copiar(S.materiais.find(m=>m.id===b.dataset.ml).link));
@@ -724,6 +732,23 @@ async function gerarCert(lista,btn,unico){
   await salvarPDF(doc,`Certificados PI - ${alvo} - ${quando}.pdf`);
  }catch(e){dlg('<h3>Não foi possível gerar o PDF</h3><p>Verifique a conexão com a internet e tente de novo.</p>',[{t:'Ok',c:'pri'}])}
  finally{btn.disabled=false;btn.textContent=t0}
+}
+
+/* ---------- AJUDA (vídeos) ---------- */
+const VIDEOS=[
+ {f:'01-primeiro-acesso',t:'Como fazer o primeiro acesso',d:'1:03'},
+ {f:'02-encontrar-trabalhos',t:'Como encontrar os trabalhos da sua banca',d:'0:54'},
+ {f:'03-avaliar-emiep',t:'Como avaliar um trabalho do EMIEP',d:'1:24'},
+ {f:'04-avaliar-pos-medio',t:'Como avaliar um trabalho do Pós-Médio',d:'1:01'},
+ {f:'05-enviar-avaliacao',t:'Como enviar a avaliação e pedir correção',d:'0:52'}
+];
+const urlVideo=f=>new URL('tutoriais/'+f+'.mp4',location.href).href;
+function ajuda(){
+ const el=document.getElementById('tela');
+ el.innerHTML=`<div class="bar"><h2>Vídeos de ajuda</h2></div>
+ <p class="meta" style="max-width:70ch;margin-top:-6px">Tutoriais curtos e narrados, do primeiro acesso ao envio da ficha. Toque no vídeo para assistir.</p>
+ <div class="grid">${VIDEOS.map((v,i)=>`<article class="card vid"><video controls playsinline preload="none" poster="tutoriais/${v.f}.jpg" src="tutoriais/${v.f}.mp4"></video>
+  <h3>${i+1}. ${v.t}</h3><div class="meta">Duração: ${v.d}</div></article>`).join('')}</div>`;
 }
 
 function implantacao(){
