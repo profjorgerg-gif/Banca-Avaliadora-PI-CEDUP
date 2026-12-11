@@ -98,6 +98,7 @@ label{font-size:14px;font-weight:600;color:var(--mut);display:block;margin-botto
 .lac{background:#fff3b0;border-bottom:.18cqw dashed #b8860b;padding:0 .5cqw;border-radius:.4cqw;color:#7a5a00;font-style:normal;font-family:Arial,sans-serif;font-size:.85em;font-weight:600}
 .rg{margin:12px 0 2px;font:700 13px Archivo,sans-serif;color:var(--red);text-transform:uppercase;letter-spacing:.04em}
 .recs{display:grid;gap:2px;margin:6px 0 4px}.recs label{display:flex;gap:12px;align-items:flex-start;color:var(--ink);font-weight:400;font-size:15.5px;margin:0;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer;min-height:44px}.recs input{width:22px;min-height:22px;flex:none;margin-top:1px}.recs label:has(input:checked){background:var(--soft);border-radius:8px}
+.imp{margin-bottom:16px;gap:12px}.imr{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:8px;margin-top:10px}.imr.off{opacity:.55}.imc{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:700;margin:0}.imc input{width:20px;min-height:20px}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
 </style>
 
@@ -448,7 +449,7 @@ function ficha(){
 function trabalhos(){
  const el=document.getElementById('tela'),e=V.edit,eu=V.editU?S.users.find(u=>u.mat===V.editU):null;
  const f=e?S.trabalhos.find(x=>x.id===e)||{}:{mod:'EMIEP',curso:'Técnico em Administração',data:hoje(),integrantes:[],aval:[]};
- el.innerHTML=`<div class="bar"><h2>Trabalhos e composição das bancas</h2></div><div class="two">
+ el.innerHTML=`<div class="bar"><h2>Trabalhos e composição das bancas</h2></div>${impHTML()}<div class="two">
  <section class="card"><h3>Trabalhos cadastrados</h3><div class="scroll"><table class="stack lst"><thead><tr><th>Trabalho</th><th>Modalidade</th><th>Turma</th><th>Banca</th><th></th></tr></thead><tbody>
  ${S.trabalhos.map(t=>`<tr><td><b>${esc(t.titulo)}</b><br><span class="meta">${t.integrantes.length} integrante(s) · ${esc(dataBR(t.data))}</span></td><td>${MOD[t.mod]}</td><td>${esc(t.turma)}</td><td>${t.aval.map(x=>esc(nomeDe(x))).join('<br>')}</td><td><button data-ed="${t.id}">Editar</button> <button data-del="${t.id}">Excluir</button></td></tr>`).join('')}
  </tbody></table></div></section>
@@ -489,6 +490,7 @@ function trabalhos(){
   if(!o.titulo||!o.integrantes.length||!o.aval.length)return dlg('<h3>Faltam dados</h3><p>Informe o nome do trabalho, ao menos um integrante e ao menos um professor da banca.</p>',[{t:'Ok',c:'pri'}]);
   if(e){const i=S.trabalhos.findIndex(x=>x.id===e);S.trabalhos[i]=o}else S.trabalhos.push(o);FS.setTrab(o);
   V.edit=null;save();toast('Trabalho salvo');render()};
+ impLigar(el);
  document.getElementById('uadd').onclick=()=>{const n=document.getElementById('un').value.trim(),m=document.getElementById('ue').value.trim(),p=document.getElementById('up').value,
   mods=['um1','um2'].map(id=>document.getElementById(id)).filter(i=>i.checked).map(i=>i.value);
   if(!n||!m)return dlg('<h3>Dados incompletos</h3><p>Informe o nome e a matrícula do professor.</p>',[{t:'Ok',c:'pri'}]);
@@ -909,6 +911,126 @@ async function gerarParecer(ts,btn,unico){
   await salvarPDF(doc,`Parecer da Banca - ${alvo} - ${quando}.pdf`);
  }catch(e){console.error(e);dlg('<h3>Não foi possível gerar o PDF</h3><p>Verifique a conexão com a internet e tente de novo.</p>',[{t:'Ok',c:'pri'}])}
  finally{btn.disabled=false;btn.textContent=t0}
+}
+
+/* ---------- IMPORTAÇÃO: leitura de PDF/ZIP ---------- */
+const IMP_SEM_ACENTO=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
+const IMP_MIN=new Set(['da','de','do','das','dos','e']);
+const impNome=s=>s.toLowerCase().replace(/\s+/g,' ').trim().split(' ').map((w,i)=>(i&&IMP_MIN.has(w))?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+async function impLinhas(pdf,max){
+ const out=[];
+ for(let p=1;p<=Math.min(max,pdf.numPages);p++){
+  const pg=await pdf.getPage(p),tc=await pg.getTextContent(),rows=[];
+  for(const it of tc.items){const s=(it.str||'').replace(/[​ ]/g,' ');if(!s.trim())continue;const y=it.transform[5],x=it.transform[4];
+   let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r){r={y,its:[]};rows.push(r)}r.its.push({x,s})}
+  rows.sort((a,b)=>b.y-a.y);
+  out.push(rows.map(r=>r.its.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim()).filter(Boolean));
+ }
+ return out;
+}
+function impExtrair(paginas,arquivo){
+ const todas=paginas.flat(),U=todas.map(IMP_SEM_ACENTO);
+ const CAB=/ESTADO DE SANTA CATARINA|SECRETARIA DE ESTADO|CENTRO DE EDUCACAO|HERMANN|HERING|CEDUP/;
+ const GENERICO=/^(PLANO DE NEGOCIOS?|TRABALHO INTERDISCIPLINAR)\.?$/;
+ const FIM=/^(BLUMENAU|ANO \d{4}|\d{4}$)/;
+ const limpa=s=>s.replace(/^[\s:–-]+|[\s.;:]+$/g,'').trim();
+ const r={titulo:'',alunos:[],turma:'',arquivo,avisos:[]};
+ // título pela folha de rosto
+ for(let i=0;i<U.length&&!r.titulo;i++){
+  const m=U[i].match(/^(PLANO DE NEGOCIOS?|TITULO DO TRABALHO|NOME DO NEGOCIO|EMPRESA)\s*:\s*(.*)$/);
+  if(!m)continue;
+  let v=limpa(todas[i].slice(todas[i].indexOf(':')+1));
+  if(!v||GENERICO.test(IMP_SEM_ACENTO(v))){const n=todas[i+1]||'';if(n&&!FIM.test(IMP_SEM_ACENTO(n))&&!/:/.test(n))v=limpa(n);else v=''}
+  if(v&&!GENERICO.test(IMP_SEM_ACENTO(v)))r.titulo=v;
+ }
+ // alunos
+ for(let i=0;i<U.length;i++){
+  if(!/^ALUN[OA]S?\s*:/.test(U[i]))continue;
+  let s=todas[i].slice(todas[i].indexOf(':')+1);
+  for(let j=i+1;j<U.length&&j<i+4;j++){if(/:/.test(U[j])||CAB.test(U[j])||FIM.test(U[j]))break;s+=' '+todas[j]}
+  r.alunos=s.split(/,|;|\s+E\s+|\s+e\s+/).map(limpa).filter(x=>x.length>3).map(impNome);break;
+ }
+ // capa (página 1): o que vem depois do cabeçalho até BLUMENAU
+ const capa=(paginas[0]||[]).filter(l=>{const u=IMP_SEM_ACENTO(l);return !CAB.test(u)&&!/^CURSO\b/.test(u)}).map(l=>limpa(l.replace(/^EMPRESA\s+/i,'')));
+ const fimCapa=capa.findIndex(l=>FIM.test(IMP_SEM_ACENTO(l)));
+ const blocoCapa=(fimCapa>=0?capa.slice(0,fimCapa):capa).filter(l=>l&&!GENERICO.test(IMP_SEM_ACENTO(l).replace(/:$/,'')));
+ const ehAluno=l=>r.alunos.some(a=>IMP_SEM_ACENTO(a).split(' ')[0]===IMP_SEM_ACENTO(l).split(' ')[0]);
+ if(!r.titulo){const t=blocoCapa.find(l=>!ehAluno(l));if(t)r.titulo=t}
+ if(!r.alunos.length){r.alunos=blocoCapa.filter(l=>IMP_SEM_ACENTO(l)!==IMP_SEM_ACENTO(r.titulo)).map(impNome);if(r.alunos.length)r.avisos.push('integrantes lidos da capa')}
+ // turma
+ for(const u of U){const m=u.match(/TURMA\s*:?\s*(?:ADM\s*)?(\d{3})\b/);if(m){r.turma=m[1];break}}
+ if(r.titulo&&r.titulo===r.titulo.toUpperCase())r.titulo=r.titulo.toLowerCase().split(/\s+/).map((w,i)=>(i&&IMP_MIN.has(w))?w:w.length<=2?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+ if(!r.titulo)r.avisos.push('nome do negócio não encontrado');
+ if(!r.alunos.length)r.avisos.push('integrantes não encontrados');
+ if(!r.turma)r.avisos.push('turma não encontrada');
+ return r;
+}
+
+function impHTML(){return `<details class="card cfgc imp" ${V.imp?'open':''}><summary><h3>Importar trabalhos dos arquivos (PDF ou ZIP)</h3></summary>
+ <p class="meta" style="margin:0">Envie os PDFs dos trabalhos, ou um arquivo ZIP com vários PDFs. A plataforma lê a capa e a folha de rosto e preenche o nome do negócio, a turma e os integrantes. Confira na lista antes de cadastrar.</p>
+ <div class="fgrid"><div><label for="im_mod">Modalidade</label><select id="im_mod"><option value="POS">Pós-Médio</option><option value="EMIEP">EMIEP</option></select></div>
+ <div><label for="im_data">Data da apresentação</label><input id="im_data" type="date" value="${hoje()}"></div></div>
+ <div class="fgrid"><div><label for="im_curso">Curso</label><input id="im_curso" value="Técnico em Administração"></div><div><label for="im_sala">Local e horário (opcional)</label><input id="im_sala"></div></div>
+ <div><label>Professores da banca para todos os trabalhos importados <span class="meta">(depois dá para editar cada um)</span></label><div class="chks" id="im_chks"></div></div>
+ <div><label for="im_arq">Arquivos</label><input id="im_arq" type="file" accept=".pdf,.zip,application/pdf,application/zip" multiple></div>
+ <div class="acts"><button class="pri" id="im_ler">Ler arquivos</button></div>
+ <div id="im_res"></div></details>`}
+function impLigar(el){
+ const mod=document.getElementById('im_mod'),chks=document.getElementById('im_chks');
+ if(V.impCfg){mod.value=V.impCfg.mod;['im_data','im_curso','im_sala'].forEach(k=>document.getElementById(k).value=V.impCfg[k])}
+ const desenhaChks=()=>{const sel=new Set([...chks.querySelectorAll('input:checked')].map(i=>i.value).concat(V.impCfg?.aval||[]));const us=S.users.filter(u=>modsDe(u).includes(mod.value));
+  chks.innerHTML=us.length?us.map(u=>`<label><input type="checkbox" value="${esc(u.mat)}" ${sel.has(u.mat)?'checked':''}>${esc(u.nome)} <span class="meta">· mat. ${esc(u.mat)}</span></label>`).join(''):'<span class="meta">Nenhum professor habilitado para esta modalidade.</span>'};
+ desenhaChks();mod.onchange=()=>{V.impCfg&&(V.impCfg.aval=[]);desenhaChks()};
+ const cfg=()=>({mod:mod.value,im_data:document.getElementById('im_data').value,im_curso:document.getElementById('im_curso').value.trim(),im_sala:document.getElementById('im_sala').value.trim(),aval:[...chks.querySelectorAll('input:checked')].map(i=>i.value)});
+ const res=document.getElementById('im_res');
+ const desenha=()=>{if(!V.imp){res.innerHTML='';return}
+  const n=V.imp.filter(x=>x.inc).length;
+  res.innerHTML=`<h3 class="sect">Confira os dados lidos (${V.imp.length} arquivo${V.imp.length>1?'s':''})</h3>
+  ${V.imp.map((x,i)=>`<div class="imr ${x.inc?'':'off'}"><label class="imc"><input type="checkbox" data-ii="${i}" ${x.inc?'checked':''}> Cadastrar</label><div class="meta">${esc(x.arquivo)}</div>
+   ${x.avisos.length?`<div class="erro" style="margin:0">⚠ ${esc(x.avisos.join('; '))}</div>`:''}
+   <div class="fgrid"><div><label>Nome do negócio</label><input data-if="titulo" data-i="${i}" value="${esc(x.titulo)}"></div><div><label>Turma</label><input data-if="turma" data-i="${i}" value="${esc(x.turma)}"></div></div>
+   <div><label>Integrantes (um por linha)</label><textarea rows="${Math.max(2,x.alunos.length)}" data-if="alunos" data-i="${i}">${esc(x.alunos.join('\n'))}</textarea></div></div>`).join('')}
+  <div class="acts"><button id="im_canc">Descartar</button><button class="pri" id="im_salvar" ${n?'':'disabled'}>Cadastrar ${n} trabalho${n!==1?'s':''}</button></div>`;
+  res.querySelectorAll('[data-ii]').forEach(c=>c.onchange=()=>{V.imp[+c.dataset.ii].inc=c.checked;desenha()});
+  res.querySelectorAll('[data-if]').forEach(c=>c.oninput=()=>{const x=V.imp[+c.dataset.i];x[c.dataset.if]=c.dataset.if==='alunos'?c.value.split('\n').map(s=>s.trim()).filter(Boolean):c.value});
+  document.getElementById('im_canc').onclick=()=>{V.imp=null;V.impCfg=null;render()};
+  document.getElementById('im_salvar').onclick=()=>{
+   const c=cfg(),sel=V.imp.filter(x=>x.inc);
+   if(!c.aval.length)return dlg('<h3>Escolha a banca</h3><p>Marque ao menos um professor da banca para os trabalhos importados.</p>',[{t:'Ok',c:'pri'}]);
+   const falta=sel.filter(x=>!String(x.titulo).trim()||!x.alunos.length);
+   if(falta.length)return dlg(`<h3>Faltam dados</h3><p>Preencha o nome do negócio e os integrantes de: ${falta.map(x=>esc(x.arquivo)).join(', ')}.</p>`,[{t:'Ok',c:'pri'}]);
+   sel.forEach(x=>{const o={id:FS.novoId?.()||uid(),mod:c.mod,data:c.im_data,titulo:String(x.titulo).trim(),curso:c.im_curso+(c.mod==='POS'&&!/p[óo]s/i.test(c.im_curso)?' Pós-Médio':''),turma:String(x.turma).trim(),sala:c.im_sala,integrantes:x.alunos,aval:c.aval};S.trabalhos.push(o);FS.setTrab(o)});
+   save();V.imp=null;V.impCfg=null;toast(`${sel.length} trabalho(s) cadastrado(s)`);render()};
+ };
+ desenha();
+ document.getElementById('im_ler').onclick=async e=>{
+  const fs=[...document.getElementById('im_arq').files];
+  if(!fs.length)return dlg('<h3>Escolha os arquivos</h3><p>Selecione um ou mais PDFs, ou um arquivo ZIP com os PDFs dos trabalhos.</p>',[{t:'Ok',c:'pri'}]);
+  const b=e.currentTarget,t0=b.textContent;b.disabled=true;
+  try{
+   b.textContent='Carregando leitor…';
+   await carregar('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+   const lista=[];
+   for(const f of fs){
+    if(/\.zip$/i.test(f.name)){await carregar('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const z=await JSZip.loadAsync(f);
+     for(const en of Object.values(z.files))if(!en.dir&&/\.pdf$/i.test(en.name)&&!/__MACOSX|\/\._/.test(en.name))lista.push({nome:en.name.split('/').pop(),dados:()=>en.async('uint8array')})}
+    else if(/\.pdf$/i.test(f.name))lista.push({nome:f.name,dados:async()=>new Uint8Array(await f.arrayBuffer())});
+    else if(/\.rar$/i.test(f.name))return dlg('<h3>Formato RAR</h3><p>A plataforma lê arquivos ZIP. Compacte os PDFs em ZIP ou envie os PDFs diretamente.</p>',[{t:'Ok',c:'pri'}]);
+   }
+   if(!lista.length)return dlg('<h3>Nenhum PDF encontrado</h3><p>Os arquivos escolhidos não contêm PDFs.</p>',[{t:'Ok',c:'pri'}]);
+   const out=[];
+   for(let i=0;i<lista.length;i++){
+    b.textContent=`Lendo ${i+1} de ${lista.length}…`;
+    try{const pdf=await pdfjsLib.getDocument({data:await lista[i].dados(),disableFontFace:true}).promise;const r=impExtrair(await impLinhas(pdf,3),lista[i].nome);pdf.destroy();
+     const dup=S.trabalhos.find(t=>IMP_SEM_ACENTO(t.titulo)===IMP_SEM_ACENTO(r.titulo||'')&&t.turma===r.turma);if(dup)r.avisos.push('já existe um trabalho com este nome e turma');
+     out.push({...r,inc:!dup})}
+    catch(err){console.error(err);out.push({titulo:'',alunos:[],turma:'',arquivo:lista[i].nome,avisos:['não foi possível ler este PDF'],inc:false})}
+   }
+   V.imp=out;V.impCfg=cfg();desenha();res.scrollIntoView({block:'start'});
+  }catch(err){console.error(err);dlg('<h3>Não foi possível ler os arquivos</h3><p>Verifique a conexão com a internet e tente de novo.</p>',[{t:'Ok',c:'pri'}])}
+  finally{b.disabled=false;b.textContent=t0}
+ };
 }
 
 function implantacao(){
