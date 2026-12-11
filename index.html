@@ -866,9 +866,10 @@ const VIDEOS_COORD=[
  {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'1:58'},
  {f:'08-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:20'},
  {f:'09-certificados',t:'Como emitir os certificados de conclusão',d:'1:06'},
- {f:'10-enviar-tutoriais',t:'Como enviar os tutoriais aos professores',d:'0:57'}
+ {f:'10-enviar-tutoriais',t:'Como enviar os tutoriais aos professores',d:'0:57'},
+ {f:'11-backup-ano-letivo',t:'Como fazer o backup e encerrar o ano letivo',d:'0:55'}
 ];
-const VISAO={av:{f:'00-visao-geral-avaliador',t:'Visão geral do avaliador: da ficha aberta ao envio',d:'2:20'},co:{f:'00-visao-geral-coordenacao',t:'Visão geral da coordenação do PI: do início ao fim',d:'2:16'}};
+const VISAO={av:{f:'00-visao-geral-avaliador',t:'Visão geral do avaliador: da ficha aberta ao envio',d:'2:20'},co:{f:'00-visao-geral-coordenacao',t:'Visão geral da coordenação do PI: do início ao fim',d:'2:27'}};
 const LINKS_PROF=()=>[VISAO.av,...VIDEOS];
 const cardVid=(v,rot,dest)=>`<article class="card vid${dest?' dest':''}">${dest?'<span class="tag pos">Comece por aqui</span>':''}<video controls playsinline preload="none" poster="tutoriais/${v.f}.jpg" src="tutoriais/${v.f}.mp4"></video><h3>${rot}${v.t}</h3><div class="meta">Duração: ${v.d}</div></article>`;
 const urlVideo=f=>new URL('tutoriais/'+f+'.mp4',location.href).href;
