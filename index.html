@@ -102,6 +102,11 @@ label{font-size:14px;font-weight:600;color:var(--mut);display:block;margin-botto
 .mtabs{margin-top:10px;width:100%}.mtabs button{flex:1}.mtabs .ct{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:#ffffff33;font-size:13px}.mtabs button:not(.on) .ct{background:var(--soft)}
 .rtabs{width:auto;margin-top:0;min-width:min(100%,340px)}
 .dgr{margin:22px 0 10px;font-size:19px;color:var(--navy);border-bottom:2px solid var(--line);padding-bottom:6px}.dgr .meta{font:400 15px 'Source Sans 3',sans-serif}
+.dtabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:4px 0 6px;scroll-snap-type:x proximity}.dtabs button{flex:none;border-radius:99px;min-height:42px;scroll-snap-align:start;font-weight:600}.dtabs button.on{background:var(--navyf);color:#fff;border-color:var(--navyf)}.dtabs button.hj:not(.on){border-color:#c8202a;color:var(--red)}.dtabs .ct{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:var(--soft);font-size:13px;color:var(--ink)}.dtabs .on .ct{background:#ffffff33;color:#fff}
+.aviso-p{padding:12px 14px;border-radius:10px;margin:0 0 10px;font-size:15.5px}.aviso-p.atr{background:#c8202a14;color:var(--red);border:1px solid #c8202a55}.aviso-p.hj{background:var(--soft);border-left:4px solid #1b2a6b}.aviso-p.prox{background:var(--soft)}
+.st.atr{color:var(--red)}.pdsel{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.pdsel select{width:auto;min-width:220px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:10px 0}.kpis div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column}.kpis b{font:800 28px Archivo,sans-serif;color:var(--navy);font-variant-numeric:tabular-nums}.kpis .alerta b{color:var(--red)}.kpis span{color:var(--mut);font-size:14px}
+.pbar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin-bottom:6px}.pbar i{display:block;height:100%;background:#22743a}.card.pok{border-color:#22743a}
 .mgr{display:flex;gap:8px;align-items:center;margin:14px 0 4px;font:700 15px Archivo,sans-serif;color:var(--mut)}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
 </style>
@@ -243,20 +248,23 @@ const FS={
  unlink:(mat,old)=>{const b=writeBatch(db);b.update(doc(db,'professores',mat),{uid:null,email:null});if(old)b.delete(doc(db,'vinculos',old));return b.commit().catch(FS.erro)},
  setMat:o=>{const{id,...r}=o;return setDoc(doc(db,'materiais',id),r).catch(FS.erro)},
  delMat:m=>deleteDoc(doc(db,'materiais',m.id)).catch(FS.erro),
+ setHist:x=>setDoc(doc(db,'historico',x.id),x).catch(FS.erro),
+ delHist:id=>deleteDoc(doc(db,'historico',id)).catch(FS.erro),
  setCert:(m,c)=>setDoc(doc(db,'config','certificado_'+m),c).catch(FS.erro),
  async lotes(ops){try{for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}}catch(e){FS.erro(e)}},
  zerar:(tids,avIds)=>FS.lotes([...tids.map(id=>b=>b.delete(doc(db,'trabalhos',id))),...avIds.map(id=>b=>b.delete(doc(db,'avaliacoes',id)))]),
  restaurar:(ts,avs)=>FS.lotes([...ts.map(t=>{const{id,...r}=t;return b=>b.set(doc(db,'trabalhos',id),{mod:r.mod,data:r.data||'',titulo:r.titulo||'',curso:r.curso||'',turma:r.turma||'',sala:r.sala||'',integrantes:r.integrantes||[],aval:r.aval||[]})}),
   ...avs.map(a=>{const o={...a};if(Array.isArray(o.notas))o.notas=Object.fromEntries(o.notas.map((n,i)=>[String(i),n]));return b=>b.set(doc(db,'avaliacoes',a.tid+'_'+a.mat),o)})])
 };
-function autoRender(){if(document.querySelector('#ov .dlg'))return;if(['lista','resultados'].includes(V.tela))render()}
+function autoRender(){if(document.querySelector('#ov .dlg'))return;if(['lista','resultados','painel'].includes(V.tela))render()}
 function ouvir(){
- unsubs.forEach(f=>f());unsubs=[];const mat=S.sessao,coord=isC(),need=coord?5:3,first=new Set();
+ unsubs.forEach(f=>f());unsubs=[];const mat=S.sessao,coord=isC(),need=coord?6:3,first=new Set();
  const tk=k=>{if(!first.has(k)){first.add(k);if(first.size===need){pronto=true;render()}}else if(pronto)autoRender()};
  const falha=e=>{console.error(e);pronto=true;render();FS.erro(e)};
  if(coord){
   unsubs.push(onSnapshot(collection(db,'professores'),s=>{S.users=s.docs.map(d=>({mat:d.id,...d.data()}));if(!me()||me().uid!==fbUser.uid)return desvinculado();tk('p')},falha));
   unsubs.push(onSnapshot(collection(db,'config'),s=>{const C={};s.docs.forEach(d=>{if(d.id==='certificado')C.base=d.data();else if(d.id.startsWith('certificado_'))C[d.id.slice(12)]=d.data()});S.cert=C;tk('c')},falha));
+  unsubs.push(onSnapshot(collection(db,'historico'),s=>{S.hist=s.docs.map(d=>({id:d.id,...d.data()}));tk('h')},falha));
   unsubs.push(onSnapshot(collection(db,'materiais'),s=>{S.materiais=s.docs.map(d=>({id:d.id,...d.data()}));tk('m')},falha));
   unsubs.push(onSnapshot(collection(db,'trabalhos'),s=>{S.trabalhos=s.docs.map(d=>({id:d.id,...d.data()}));tk('t')},falha));
   unsubs.push(onSnapshot(collection(db,'avaliacoes'),s=>{S.aval={};s.docs.forEach(d=>{const x=d.data();S.aval[x.tid+'|'+x.mat]=avIn(x)});tk('a')},falha));
@@ -318,14 +326,14 @@ function dlg(html,btns){ov.innerHTML=`<div class="ov"><div class="dlg" role="dia
 
 function render(){
  if(!CFG_OK)return semConfig();if(fbUser&&!pronto)return carregando();if(!fbUser)return login();if(!me())return login(true);
- const u=me(),tabs=[['lista','Minhas avaliações'],...(isC()?[['trabalhos','Trabalhos e banca'],['resultados','Resultados'],['certificados','Certificados'],['tutoriais','Tutoriais']]:[]),['ajuda','Ajuda'],...(isC()?[['backup','Backup']]:[])];
+ const u=me(),tabs=[['lista','Minhas avaliações'],...(isC()?[['painel','Painel do dia'],['trabalhos','Trabalhos e banca'],['resultados','Resultados'],['certificados','Certificados'],['tutoriais','Tutoriais']]:[]),['ajuda','Ajuda'],...(isC()?[['backup','Backup'],['historico','Histórico']]:[])];
  app.innerHTML=`<header class="top"><div class="wrap"><img src="${LOGO_CEDUP}" alt="CEDUP Hermann Hering"><h1>Banca Avaliadora – Projeto Interdisciplinar<small>CEDUP Hermann Hering · EMIEP e Pós-Médio</small></h1>
  <div class="who"><div class="av">${esc(u.nome.replace(/^Prof(a)?\.\s*/,'').charAt(0))}</div><div>${esc(u.nome)}<br><small>${u.papel==='coord'?'Coordenação do PI':'Avaliador(a)'}</small></div><button id="sair">Sair</button></div></div></header>
  <nav class="tabs"><div class="wrap">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${V.tela===k||(V.tela==='ficha'&&k==='lista')?'on':''}">${t}</button>`).join('')}</div></nav>
  <main class="wrap main" id="tela"></main>`;
  document.getElementById('sair').onclick=()=>{V={tela:'lista',filtro:'todas'};signOut(auth)};
  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{V.tela=b.dataset.tab;V.edit=null;render()});
- ({lista,ficha,trabalhos,resultados,certificados,tutoriais,ajuda,backup,implantacao})[V.tela]();
+ ({lista,ficha,painel,trabalhos,resultados,certificados,tutoriais,ajuda,backup,historico,implantacao})[V.tela]();
  window.scrollTo(0,0);
 }
 
@@ -355,15 +363,16 @@ function lista(){
  const mm=modsDe(u);if(mm.length<2)V.filtro='todas';
  let ts=S.trabalhos.filter(t=>t.aval.includes(u.mat)&&podeVer(u,t)).sort(ordData);
  if(V.filtro!=='todas')ts=ts.filter(t=>t.mod===V.filtro);
+ const dtab=abasData(ts,'lista'+V.filtro);ts=dtab.ts;
  const pend=S.trabalhos.filter(t=>t.aval.includes(u.mat)&&podeVer(u,t)&&A(t.id,u.mat)?.st!=='enviada').length;
  el.innerHTML=`<div class="bar"><h2>Trabalhos para avaliar <span class="meta">· ${pend} pendente(s)</span></h2>
  ${mm.length>1?`<div class="seg">${[['todas','Todos'],['EMIEP','EMIEP'],['POS','Pós-Médio']].map(([k,t])=>`<button data-f="${k}" class="${V.filtro===k?'on':''}">${t}</button>`).join('')}</div>`:''}</div>
- <p class="meta" style="margin:-8px 0 16px">Você está habilitado(a) para avaliar: <b>${modsTxt(u)}</b>.</p>
- ${ts.length?[...new Set(ts.map(t=>t.data||""))].map(dt=>{const gs=ts.filter(t=>(t.data||"")===dt);return`<h3 class="dgr">${dt?(s=>s.charAt(0).toUpperCase()+s.slice(1))(new Date(dt+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})):"Sem data definida"} <span class="meta">· ${gs.length} trabalho(s)</span></h3><div class="grid">${gs.map(t=>{const[c,s]=status(t.id,u.mat);return`<article class="card"><div><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span> <span class="st ${c}">● ${s}</span></div>
+ <p class="meta" style="margin:-8px 0 12px">Você está habilitado(a) para avaliar: <b>${modsTxt(u)}</b>.</p>${avisoPrazo(u)}${dtab.html}
+ ${ts.length?[...new Set(ts.map(t=>t.data||""))].map(dt=>{const gs=ts.filter(t=>(t.data||"")===dt);return`<h3 class="dgr">${dt?(dt===hoje()?"Hoje · ":"")+(s=>s.charAt(0).toUpperCase()+s.slice(1))(new Date(dt+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})):"Sem data definida"} <span class="meta">· ${gs.length} trabalho(s)</span></h3><div class="grid">${gs.map(t=>{let[c,s]=status(t.id,u.mat);if(t.data&&t.data<hoje()&&c!=='env'){c='atr';s=s==='Rascunho'?'Atrasada (rascunho)':'Atrasada'}return`<article class="card"><div><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span> <span class="st ${c}">● ${s}</span></div>
   <h3>${esc(t.titulo)}</h3><div class="meta">${esc(t.turma)} · ${esc(dataBR(t.data))} · ${esc(t.sala||'')}<br>${t.integrantes.length} integrante(s)</div>
   <div class="row"><span class="meta">${isC()?`${t.aval.filter(e=>A(t.id,e)?.st==='enviada').length}/${t.aval.length} avaliadores concluíram`:''}</span><button class="pri" data-id="${t.id}">${c==='env'?'Ver ficha':'Avaliar'}</button></div></article>`}).join('')}</div>`}).join('')
  :`<div class="empty">Nenhum trabalho designado para você${V.filtro!=='todas'?' nesta modalidade':''}.</div>`}`;
- el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{V.filtro=b.dataset.f;render()});
+ el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{V.filtro=b.dataset.f;render()});ligaDatas(el);
  el.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{V.tela='ficha';V.id=b.dataset.id;render()});
 }
 
@@ -522,18 +531,18 @@ function trabalhos(){
 }
 
 /* ---------- RESULTADOS ---------- */
-function calc(t){
- const env=t.aval.map(e=>A(t.id,e)).filter(a=>a&&a.st==='enviada');
+function calc(t,getA=A){
+ const env=t.aval.map(e=>getA(t.id,e)).filter(a=>a&&a.st==='enviada');
  if(t.mod==='EMIEP'){const alunos=t.integrantes.map((n,j)=>({n,m:avg(env.map(a=>sum(a.notas[j]||[])))}));return{env,alunos,final:avg(alunos.map(x=>x.m).filter(x=>x!=null))}}
  const n1=avg(env.map(a=>sum(a.n1))),n2=avg(env.map(a=>sum(a.n2)));return{env,n1,n2,final:n1==null?null:(n1+n2)/2}
 }
 const resLista=()=>{if(V.rf!=='todas'&&!MODS_C().includes(V.rf))V.rf=MODS_C()[0];return S.trabalhos.filter(t=>MODS_C().includes(t.mod)&&(V.rf==='todas'||t.mod===V.rf)).sort(ordData)};
 function resultados(){
- const el=document.getElementById('tela'),ts=resLista();
+ const el=document.getElementById('tela');let ts=resLista();const dtab=abasData(ts,'res'+V.rf);ts=dtab.ts;
  el.innerHTML=`<div class="bar"><h2>Resultados consolidados da banca</h2>
  ${(resLista(),MODS_C().length>1)?`<div class="seg mtabs rtabs" role="tablist">${['EMIEP','POS'].map(k=>`<button role="tab" data-rf="${k}" class="${V.rf===k?'on':''}">${MOD[k]} <span class="ct">${S.trabalhos.filter(t=>t.mod===k).length}</span></button>`).join('')}</div>`:''}</div>
  <div class="exp"><button class="pri" id="pdf">Relatório da banca – com notas (PDF)</button><button class="pri" id="par">Parecer para as equipes – sem notas (PDF)</button><button id="csv">Baixar Excel (.xlsx)</button></div>
- ${ts.length?[...new Set(ts.map(t=>t.data||""))].map(dt=>{const gs=ts.filter(t=>(t.data||"")===dt);return`<h3 class="dgr">${dt?(s=>s.charAt(0).toUpperCase()+s.slice(1))(new Date(dt+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})):"Sem data definida"} <span class="meta">· ${gs.length} trabalho(s)</span></h3><div class="grid">${gs.map(t=>{const r=calc(t),fal=t.aval.filter(e=>A(t.id,e)?.st!=='enviada');return`<article class="card">
+ ${dtab.html}${ts.length?[...new Set(ts.map(t=>t.data||""))].map(dt=>{const gs=ts.filter(t=>(t.data||"")===dt);return`<h3 class="dgr">${dt?(dt===hoje()?"Hoje · ":"")+(s=>s.charAt(0).toUpperCase()+s.slice(1))(new Date(dt+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})):"Sem data definida"} <span class="meta">· ${gs.length} trabalho(s)</span></h3><div class="grid">${gs.map(t=>{const r=calc(t),fal=t.aval.filter(e=>A(t.id,e)?.st!=='enviada');return`<article class="card">
   <div><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span> ${t.aval.length?`<span class="st ${r.env.length===t.aval.length?'env':'ras'}">● ${r.env.length}/${t.aval.length} fichas</span>`:'<span class="st ras">● Sem banca vinculada</span>'}</div>
   <h3>${esc(t.titulo)}</h3><div class="meta">${esc(t.turma)} · ${esc(dataBR(t.data))}</div>
   <div class="rl">${t.mod==='EMIEP'?r.alunos.map(x=>`<div><span>${esc(x.n)}</span><b>${f1(x.m)}</b></div>`).join(''):`<div><span>N1 – escrita</span><b>${f1(r.n1)}</b></div><div><span>N2 – oral</span><b>${f1(r.n2)}</b></div>`}</div>
@@ -542,7 +551,7 @@ function resultados(){
   <details class="helpd"><summary>Fichas da banca</summary>${t.aval.map(e=>{const a=A(t.id,e),[c,s]=status(t.id,e);return`<div class="fl"><span>${esc(nomeDe(e))}</span><span class="st ${c}">● ${s}</span>${a?.st==='enviada'?`<button data-ro="${esc(t.id+'|'+e)}">Reabrir</button>`:''}</div>`}).join('')}</details>
   <div class="row"><span></span><button data-par="${esc(t.id)}">Parecer da equipe (PDF)</button></div></article>`}).join('')}</div>`}).join(''):'<div class="empty">Nenhum trabalho nesta modalidade.</div>'}
  <p class="meta">A média é a média aritmética das fichas enviadas pelos professores da banca. No EMIEP a nota é individual por integrante; no Pós-Médio, a média final é (N1 + N2) / 2 do grupo. Os PDFs e o Excel seguem a aba selecionada e traz o detalhamento por avaliador e espaço para assinaturas.</p>`;
- el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{V.rf=b.dataset.rf;render()});
+ el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{V.rf=b.dataset.rf;render()});ligaDatas(el);
  el.querySelectorAll('[data-ro]').forEach(b=>b.onclick=()=>{const[tid,m]=b.dataset.ro.split('|'),t=S.trabalhos.find(x=>x.id===tid);
   dlg(`<h3>Reabrir ficha?</h3><p>A ficha de ${esc(nomeDe(m))} para “${esc(t.titulo)}” volta a ser rascunho e o professor poderá corrigir e enviar de novo.</p>`,[{t:'Cancelar'},{t:'Reabrir',c:'pri',f:()=>{S.aval[tid+'|'+m].st='rascunho';FS.reabrir(tid,m);save();toast('Ficha reaberta');render()}}])});
  document.getElementById('pdf').onclick=e=>gerarPDF(e.currentTarget);
@@ -775,7 +784,7 @@ function aprovacao(t){
  return{completo,env:r.env.length,alunos};
 }
 function certificados(){
- const el=document.getElementById('tela'),ts=resLista(),mc=modAtual(),c=certCfg(mc);
+ const el=document.getElementById('tela');let ts=resLista();const mc=modAtual(),c=certCfg(mc),dtab=abasData(ts,'cert'+V.rf);ts=dtab.ts;
  el.innerHTML=`<div class="bar"><h2>Certificados de conclusão <span class="meta" style="font:400 16px 'Source Sans 3',sans-serif">(opcional)</span></h2>
  ${(resLista(),MODS_C().length>1)?`<div class="seg mtabs rtabs" role="tablist">${['EMIEP','POS'].map(k=>`<button role="tab" data-rf="${k}" class="${V.rf===k?'on':''}">${MOD[k]} <span class="ct">${S.trabalhos.filter(t=>t.mod===k).length}</span></button>`).join('')}</div>`:''}</div>
  <details class="card cfgc" ${c.coord?'':'open'}><summary><h3>Configuração do certificado – ${MOD[mc]}</h3></summary>
@@ -797,13 +806,13 @@ function certificados(){
  <div class="acts"><button id="cmod">Baixar modelo em PDF</button></div></details>
  <p class="meta" style="max-width:72ch">O certificado só fica disponível quando <b>todos os professores da banca</b> enviaram a ficha. No EMIEP vale a média individual de cada aluno; no Pós-Médio, a média final do grupo.</p>
  <div class="exp"><button class="pri" id="cgen">Gerar certificados marcados (PDF)</button><button id="call">Marcar todos os aprovados</button></div>
- ${ts.length?[...new Set(ts.map(t=>t.data||""))].map(dt=>{const gs=ts.filter(t=>(t.data||"")===dt);return`<h3 class="dgr">${dt?(s=>s.charAt(0).toUpperCase()+s.slice(1))(new Date(dt+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})):"Sem data definida"} <span class="meta">· ${gs.length} trabalho(s)</span></h3><div class="grid">${gs.map(t=>{const a=aprovacao(t),ok=a.alunos.filter(x=>x.ok).length;return`<article class="card">
+ ${dtab.html}${ts.length?[...new Set(ts.map(t=>t.data||""))].map(dt=>{const gs=ts.filter(t=>(t.data||"")===dt);return`<h3 class="dgr">${dt?(dt===hoje()?"Hoje · ":"")+(s=>s.charAt(0).toUpperCase()+s.slice(1))(new Date(dt+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})):"Sem data definida"} <span class="meta">· ${gs.length} trabalho(s)</span></h3><div class="grid">${gs.map(t=>{const a=aprovacao(t),ok=a.alunos.filter(x=>x.ok).length;return`<article class="card">
   <div><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span> <span class="st ${a.completo?'env':'ras'}">● ${a.completo?`${ok} aprovado(s)`:`Aguardando banca (${a.env}/${t.aval.length})`}</span></div>
   <h3>${esc(t.titulo)}</h3><div class="meta">${esc(t.turma)} · ${esc(dataBR(t.data))}</div>
   <div class="rl">${a.alunos.map(x=>`<label class="cal ${x.ok?'':'off'}"><input type="checkbox" data-c="${esc(t.id)}|${x.j}" ${x.ok?'':'disabled'}><span>${esc(x.n)}</span><b>${a.completo?f1(x.m):'–'}</b></label>`).join('')}</div>
   ${a.completo&&a.alunos.some(x=>!x.ok)?`<div class="meta">Abaixo de ${f1(c.min)}: sem certificado.</div>`:''}
   <div class="row"><span></span><button data-ct="${esc(t.id)}" ${ok?'':'disabled'}>Certificados deste trabalho</button></div></article>`}).join('')}</div>`}).join(''):'<div class="empty">Nenhum trabalho nesta modalidade.</div>'}`;
- el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{V.rf=b.dataset.rf;render()});
+ el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{V.rf=b.dataset.rf;render()});ligaDatas(el);
  document.getElementById('csav').onclick=()=>{const g=id=>document.getElementById(id),mn=num(g('cmin').value);
   if(mn==null||mn<0||mn>10)return dlg('<h3>Média inválida</h3><p>Informe um valor entre 0 e 10.</p>',[{t:'Ok',c:'pri'}]);
   const C=S.cert||{},novo=('min' in C||'coord' in C)?{base:C}:{...C};novo[mc]={min:mn,cidade:g('ccid').value.trim(),coord:g('ccoo').value.trim(),nota:g('cnot').checked,banca:g('cban').checked};
@@ -1073,7 +1082,7 @@ function backup(){
   <div class="acts" style="justify-content:flex-start"><button class="pri" id="bk_json">Baixar backup (.json)</button><button id="bk_xls">Baixar Excel dos resultados</button></div>
   <p class="meta" style="margin:0">Recomendado também: gerar os PDFs do relatório da banca e dos pareceres em Resultados, para o arquivo da escola.</p></section>
  <section class="card"><h3>2. Encerrar o ano letivo</h3>
-  <p class="meta" style="margin:0">Apaga os trabalhos e as fichas de avaliação de ${mods}, deixando a plataforma pronta para o próximo ano. <b>Professores, vínculos de conta Google, configuração do certificado e materiais são mantidos.</b></p>
+  <p class="meta" style="margin:0">Apaga os trabalhos e as fichas de avaliação de ${mods}, deixando a plataforma pronta para o próximo ano. O resumo do ano (médias e situação dos alunos) vai para a aba Histórico. <b>Professores, vínculos de conta Google, configuração do certificado e materiais são mantidos.</b></p>
   <label class="imc" style="font-weight:400"><input type="checkbox" id="bk_ok" ${V.bkOk?'checked':''}> Já baixei e guardei o backup deste ano</label>
   <div class="acts" style="justify-content:flex-start"><button class="red" id="bk_zerar">Encerrar ano letivo e zerar</button></div></section>
  <section class="card"><h3>3. Restaurar um backup</h3>
@@ -1089,11 +1098,11 @@ function backup(){
  document.getElementById('bk_zerar').onclick=()=>{
   if(!V.bkOk)return dlg('<h3>Faça o backup antes</h3><p>Baixe o backup completo e marque “Já baixei e guardei o backup deste ano” antes de encerrar o ano letivo.</p>',[{t:'Ok',c:'pri'}]);
   const dd=bkDados();
-  dlg(`<h3>Encerrar o ano letivo?</h3><p>Serão apagados <b>${dd.trabalhos.length} trabalho(s)</b> e <b>${dd.avaliacoes.length} ficha(s)</b> de ${mods}. Essa ação não pode ser desfeita, a não ser restaurando o backup.</p>
+  dlg(`<h3>Encerrar o ano letivo?</h3><p>Serão apagados <b>${dd.trabalhos.length} trabalho(s)</b> e <b>${dd.avaliacoes.length} ficha(s)</b> de ${mods}. Um resumo com as médias fica guardado na aba Histórico. Os detalhes só voltam restaurando o backup.</p>
    <label for="bk_conf">Para confirmar, digite <b>ZERAR</b></label><input id="bk_conf" autocomplete="off"><p class="erro" id="bk_err"></p>`,
    [{t:'Cancelar'},{t:'Encerrar e zerar',c:'red',f:()=>{
     if(document.getElementById('bk_conf').value.trim().toUpperCase()!=='ZERAR'){document.getElementById('bk_err').textContent='Digite ZERAR para confirmar.';return false}
-    const ids=new Set(dd.trabalhos.map(t=>t.id));
+    const ids=new Set(dd.trabalhos.map(t=>t.id)),hs=arquivar(S.trabalhos.filter(t=>ids.has(t.id)),A,'encerramento');S.hist=[...(S.hist||[]),...hs];hs.forEach(x=>FS.setHist(x));
     FS.zerar(dd.trabalhos.map(t=>t.id),dd.avaliacoes.map(a=>a.tid+'_'+a.mat));
     S.trabalhos=S.trabalhos.filter(t=>!ids.has(t.id));for(const k in S.aval)if(ids.has(k.split('|')[0]))delete S.aval[k];
     V.bkOk=false;save();toast('Ano letivo encerrado. Plataforma pronta para o próximo ano.');render()}}]);
@@ -1113,6 +1122,104 @@ function backup(){
  };
 }
 const notasArr=x=>Array.isArray(x)?x:Object.keys(x||{}).sort((a,b)=>a-b).map(k=>x[k]);
+
+/* ---------- ABAS DE DATA ---------- */
+const rotData=dt=>(s=>s.charAt(0).toUpperCase()+s.slice(1))(new Date(dt+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'}));
+function abasData(ts,k){
+ V.dt=V.dt||{};const ds=[...new Set(ts.map(t=>t.data||''))].sort((a,b)=>(a||'9').localeCompare(b||'9'));
+ if(ds.length<2)return{html:'',ts};
+ const H=hoje();let sel=V.dt[k];
+ if(sel!=='todas'&&!ds.includes(sel)){sel=ds.includes(H)?H:(ds.find(d=>d&&d>H)||ds.filter(Boolean).pop()||'todas');V.dt[k]=sel}
+ const lab=d=>!d?'Sem data':d===H?'Hoje':(s=>s.charAt(0).toUpperCase()+s.slice(1))(new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})).replace('.','');
+ const html=`<div class="dtabs" role="tablist" aria-label="Datas de apresentação"><button role="tab" data-dt="todas" data-k="${k}" class="${sel==='todas'?'on':''}">Todas <span class="ct">${ts.length}</span></button>${ds.map(d=>`<button role="tab" data-dt="${d}" data-k="${k}" class="${sel===d?'on':''}${d===H?' hj':''}">${lab(d)} <span class="ct">${ts.filter(t=>(t.data||'')===d).length}</span></button>`).join('')}</div>`;
+ return{html,ts:sel==='todas'?ts:ts.filter(t=>(t.data||'')===sel)};
+}
+function ligaDatas(el){el.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{V.dt[b.dataset.k]=b.dataset.dt;render()});const on=el.querySelector('.dtabs .on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})}
+
+/* ---------- AVISO DE PRAZO (avaliador) ---------- */
+function avisoPrazo(u){
+ const H=hoje(),meus=S.trabalhos.filter(t=>t.aval.includes(u.mat)&&podeVer(u,t)),nEnv=t=>A(t.id,u.mat)?.st!=='enviada';
+ const atr=meus.filter(t=>t.data&&t.data<H&&nEnv(t)),hj=meus.filter(t=>t.data===H),fut=meus.filter(t=>t.data&&t.data>H).sort(ordData);
+ let s='';
+ if(atr.length)s+=`<div class="aviso-p atr"><b>Atenção:</b> você tem <b>${atr.length} ficha(s)</b> de apresentação já realizada ainda não enviada(s). Envie o quanto antes.</div>`;
+ if(hj.length){const p=hj.filter(nEnv).length;s+=`<div class="aviso-p hj"><b>Hoje</b> você avalia ${hj.length} trabalho(s)${p?` · <b>${p} ficha(s) pendente(s)</b>`:' · todas as fichas de hoje foram enviadas'}.</div>`}
+ else if(fut.length){const d=fut[0].data,n=fut.filter(t=>t.data===d).length;s+=`<div class="aviso-p prox">Sua próxima banca: <b>${rotData(d)}</b> · ${n} trabalho(s).</div>`}
+ return s;
+}
+
+/* ---------- PAINEL DO DIA (coord) ---------- */
+function painel(){
+ const el=document.getElementById('tela'),ms=MODS_C();if(!ms.includes(V.pm))V.pm=ms[0];
+ const H=hoje(),todos=S.trabalhos.filter(t=>t.mod===V.pm),ds=[...new Set(todos.map(t=>t.data).filter(Boolean))].sort();
+ if(!ds.includes(V.pd))V.pd=ds.includes(H)?H:(ds.find(d=>d>H)||ds[ds.length-1]||H);
+ const ts=todos.filter(t=>t.data===V.pd).sort((a,b)=>String(a.sala||'').localeCompare(String(b.sala||''),'pt-BR')||String(a.titulo).localeCompare(String(b.titulo),'pt-BR'));
+ const fich=ts.flatMap(t=>t.aval.map(e=>A(t.id,e))),env=fich.filter(a=>a&&a.st==='enviada').length,pen=fich.length-env;
+ const concl=t=>t.aval.length&&t.aval.every(e=>A(t.id,e)?.st==='enviada'),conc=ts.filter(concl).length,pct=fich.length?Math.round(env*100/fich.length):0;
+ const salas=[...new Set(ts.map(t=>t.sala||'Local não informado'))];
+ el.innerHTML=`<div class="bar"><h2>Painel do dia da banca</h2>${ms.length>1?`<div class="seg mtabs rtabs" role="tablist">${ms.map(m=>`<button role="tab" data-pm="${m}" class="${V.pm===m?'on':''}">${MOD[m]}</button>`).join('')}</div>`:''}</div>
+ <div class="pdsel"><label for="pd_data" style="margin:0">Data</label><select id="pd_data">${(ds.length?ds:[V.pd]).map(d=>`<option value="${d}" ${d===V.pd?'selected':''}>${d===H?'Hoje – ':''}${rotData(d)}</option>`).join('')}</select><span class="meta">Atualiza sozinho conforme as fichas chegam.</span></div>
+ <div class="kpis"><div><b>${ts.length}</b><span>trabalho(s) no dia</span></div><div><b>${conc}</b><span>banca(s) concluída(s)</span></div><div><b>${env}/${fich.length}</b><span>fichas enviadas</span></div><div class="${pen?'alerta':''}"><b>${pen}</b><span>fichas pendentes</span></div></div>
+ <div class="pbar" role="img" aria-label="${pct}% das fichas enviadas"><i style="width:${pct}%"></i></div>
+ ${ts.length?salas.map(sl=>{const g=ts.filter(t=>(t.sala||'Local não informado')===sl);return`<h3 class="dgr">${esc(sl)} <span class="meta">· ${g.length} trabalho(s)</span></h3><div class="grid">${g.map(t=>{const ok=concl(t);return`<article class="card${ok?' pok':''}"><div><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span> <span class="st ${ok?'env':'ras'}">● ${ok?'Banca concluída':t.aval.length?'Em avaliação':'Sem banca vinculada'}</span></div>
+  <h3>${esc(t.titulo)}</h3><div class="meta">${esc(t.turma)} · ${t.integrantes.length} integrante(s)</div>
+  <div class="rl">${t.aval.map(e=>{const[c,s]=status(t.id,e);return`<div><span>${esc(nomeDe(e))}</span><span class="st ${c}">${s}</span></div>`}).join('')}</div></article>`}).join('')}</div>`}).join(''):'<div class="empty">Nenhum trabalho nesta data.</div>'}`;
+ el.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{V.pm=b.dataset.pm;V.pd=null;render()});
+ document.getElementById('pd_data').onchange=e=>{V.pd=e.target.value;render()};
+}
+
+/* ---------- HISTÓRICO DE ANOS ANTERIORES (coord) ---------- */
+function resumoAno(ts,getA,mod){
+ const c=certCfg(mod);
+ return ts.filter(t=>t.mod===mod).sort(ordData).map(t=>{const r=calc(t,getA),inc=!t.aval.length||r.env.length<t.aval.length;
+  return{titulo:t.titulo||'',turma:t.turma||'',data:t.data||'',curso:t.curso||'',banca:(t.aval||[]).map(nomeDe),fichas:`${r.env.length}/${t.aval.length}`,n1:r.n1??null,n2:r.n2??null,final:r.final??null,
+   alunos:t.integrantes.map((n,j)=>{const m=t.mod==='EMIEP'?(r.alunos[j]?.m??null):(r.final??null);return{n,m,sit:inc?'Banca incompleta':m==null?'Sem notas':m>=c.min-1e-9?'Aprovado':'Abaixo da média'}})}});
+}
+function arquivar(ts,getA,origem){
+ const ano=String((ts.map(t=>t.data).filter(Boolean).sort()[0]||hoje()).slice(0,4));
+ return[...new Set(ts.map(t=>t.mod))].filter(m=>MODS_C().includes(m)).map(m=>({id:`${ano}_${m}_${Date.now()}`,ano,mod:m,em:Date.now(),por:me().nome,origem,trabalhos:resumoAno(ts,getA,m)}));
+}
+function historico(){
+ const el=document.getElementById('tela'),HS=(S.hist||[]).filter(h=>MODS_C().includes(h.mod)).sort((a,b)=>String(b.ano).localeCompare(String(a.ano))||b.em-a.em);
+ const h=HS.find(x=>x.id===V.hs);
+ if(!h){V.hs=null;
+  el.innerHTML=`<div class="bar"><h2>Histórico de anos anteriores</h2></div>
+  <p class="meta" style="max-width:72ch;margin-top:-6px">Consulta dos resultados de anos já encerrados, sem precisar restaurar o backup. Ao encerrar o ano letivo na aba Backup, o resumo do ano entra aqui automaticamente.</p>
+  ${HS.length?`<div class="grid">${HS.map(x=>{const al=x.trabalhos.flatMap(t=>t.alunos);return`<article class="card"><div><span class="tag ${x.mod==='POS'?'pos':''}">${MOD[x.mod]}</span></div><h3>Ano letivo ${esc(x.ano)}</h3>
+   <div class="meta">${x.trabalhos.length} trabalho(s) · ${al.length} aluno(s) · ${al.filter(a=>a.sit==='Aprovado').length} aprovado(s)<br>Arquivado em ${new Date(x.em).toLocaleDateString('pt-BR')} por ${esc(x.por||'')}${x.origem==='backup'?' (a partir de backup)':''}</div>
+   <div class="row"><span></span><button class="pri" data-hs="${esc(x.id)}">Consultar</button></div></article>`}).join('')}</div>`:'<div class="empty">Nenhum ano arquivado ainda.</div>'}
+  <section class="card" style="margin-top:16px"><h3>Adicionar um backup ao histórico</h3><p class="meta" style="margin:0">Use para trazer anos antigos: escolha um arquivo de backup (.json) gerado pela plataforma.</p>
+  <input id="hs_arq" type="file" accept=".json,application/json"><div class="acts" style="justify-content:flex-start"><button id="hs_add">Adicionar ao histórico</button></div></section>`;
+  el.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>{V.hs=b.dataset.hs;V.hq='';render()});
+  document.getElementById('hs_add').onclick=async()=>{const f=document.getElementById('hs_arq').files[0];
+   if(!f)return dlg('<h3>Escolha o arquivo</h3><p>Selecione um arquivo de backup (.json).</p>',[{t:'Ok',c:'pri'}]);
+   let d;try{d=JSON.parse(await f.text())}catch(e){d=null}
+   if(!d||!Array.isArray(d.trabalhos)||!Array.isArray(d.avaliacoes))return dlg('<h3>Arquivo inválido</h3><p>Este arquivo não é um backup da Banca Avaliadora PI.</p>',[{t:'Ok',c:'pri'}]);
+   const mp={};d.avaliacoes.forEach(a=>{if(a&&a.tid&&a.mat)mp[a.tid+'|'+a.mat]={...a,notas:a.notas?notasArr(a.notas):a.notas}});
+   const ts=d.trabalhos.filter(t=>t&&MODS_C().includes(t.mod)).map(t=>({...t,aval:t.aval||[],integrantes:t.integrantes||[]}));
+   if(!ts.length)return dlg('<h3>Nada para adicionar</h3><p>O backup não tem trabalhos das modalidades sob sua coordenação do PI.</p>',[{t:'Ok',c:'pri'}]);
+   const hs=arquivar(ts,(tid,mat)=>mp[tid+'|'+mat],'backup');S.hist=[...(S.hist||[]),...hs];hs.forEach(x=>FS.setHist(x));save();toast('Backup adicionado ao histórico');render()};
+  return;
+ }
+ const q=IMP_SEM_ACENTO(V.hq||'').trim(),ts=h.trabalhos.filter(t=>!q||IMP_SEM_ACENTO([t.titulo,t.turma,...t.alunos.map(a=>a.n)].join(' ')).includes(q));
+ el.innerHTML=`<div class="bar"><button id="hs_volta">← Voltar</button><h2>Ano letivo ${esc(h.ano)} · ${MOD[h.mod]}</h2></div>
+ <div class="exp"><button class="pri" id="hs_xls">Baixar Excel deste ano</button><button id="hs_del">Excluir do histórico</button></div>
+ <input id="hs_q" type="search" placeholder="Buscar por trabalho, turma ou aluno" value="${esc(V.hq||'')}">
+ ${ts.length?`<div class="grid" style="margin-top:12px">${ts.map(t=>`<article class="card"><div class="meta">${esc(dataBR(t.data))} · ${esc(t.turma)} · fichas ${esc(t.fichas)}</div><h3>${esc(t.titulo)}</h3>
+  <div class="rl">${t.alunos.map(a=>`<div><span>${esc(a.n)}</span><b>${f1(a.m)}</b></div><div class="meta" style="border:0;padding:0 0 4px;justify-content:flex-end"><span class="st ${a.sit==='Aprovado'?'env':'ras'}">${esc(a.sit)}</span></div>`).join('')}</div>
+  ${t.n1!=null?`<div class="meta">N1 ${f1(t.n1)} · N2 ${f1(t.n2)}</div>`:''}<div class="meta">Banca: ${t.banca.map(esc).join(', ')||'–'}</div></article>`).join('')}</div>`:'<div class="empty">Nenhum trabalho encontrado.</div>'}`;
+ document.getElementById('hs_volta').onclick=()=>{V.hs=null;render()};
+ const hq=document.getElementById('hs_q');hq.oninput=()=>{V.hq=hq.value;const p=hq.selectionStart;render();const n=document.getElementById('hs_q');n.focus();n.setSelectionRange(p,p)};
+ document.getElementById('hs_del').onclick=()=>dlg(`<h3>Excluir do histórico?</h3><p>O resumo do ano ${esc(h.ano)} (${MOD[h.mod]}) sai da consulta. O arquivo de backup, se você o guardou, continua valendo.</p>`,[{t:'Cancelar'},{t:'Excluir',c:'red',f:()=>{S.hist=S.hist.filter(x=>x.id!==h.id);FS.delHist(h.id);V.hs=null;save();render()}}]);
+ document.getElementById('hs_xls').onclick=async e=>{const b=e.currentTarget,t0=b.textContent;b.disabled=true;b.textContent='Gerando Excel…';
+  try{await carregar('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Histórico '+h.ano);
+   ws.columns=[8,12,12,40,12,30,11,18].map(width=>({width}));
+   ws.addRow([`Banca Avaliadora – Projeto Interdisciplinar · CEDUP Hermann Hering · Histórico ${h.ano} · ${MOD[h.mod]}`]).font={bold:true,size:13,color:{argb:'FF1B2A6B'}};ws.mergeCells(1,1,1,8);ws.addRow([]);
+   const hd=ws.addRow(['Ano','Modalidade','Data','Trabalho','Turma','Integrante','Média','Situação']);hd.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1B2A6B'}}});
+   h.trabalhos.forEach(t=>t.alunos.forEach(a=>{const r=ws.addRow([h.ano,MOD[h.mod],dataBR(t.data),t.titulo,t.turma,a.n,a.m,a.sit]);r.getCell(7).numFmt='0.00'}));
+   ws.autoFilter={from:{row:3,column:1},to:{row:3,column:8}};ws.views=[{state:'frozen',ySplit:3}];
+   await salvarBlob(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Historico Banca PI - ${MOD[h.mod]} - ${h.ano}.xlsx`)}
+  catch(err){dlg('<h3>Não foi possível gerar o Excel</h3><p>Verifique a conexão com a internet e tente de novo.</p>',[{t:'Ok',c:'pri'}])}finally{b.disabled=false;b.textContent=t0}};
+}
 
 function implantacao(){
  document.getElementById('tela').innerHTML=`<div class="bar"><h2>Caminho até a versão definitiva</h2></div>

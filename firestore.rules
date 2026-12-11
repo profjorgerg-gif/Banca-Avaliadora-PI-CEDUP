@@ -63,6 +63,11 @@ service cloud.firestore {
       allow read, write: if isCoord();
     }
 
+    // Histórico de anos anteriores: só a coordenação
+    match /historico/{id} {
+      allow read, write: if isCoord();
+    }
+
     // Materiais de tutorial: só a coordenação
     match /materiais/{id} {
       allow read, write: if isCoord();
