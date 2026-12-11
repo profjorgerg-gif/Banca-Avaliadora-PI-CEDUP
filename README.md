@@ -117,11 +117,14 @@ No Firestore, aba **Dados** → **Iniciar coleção**:
 ## Funcionalidades (perfil Coordenação do PI)
 - **Coordenação por modalidade:** o coordenador do PI vê e gerencia só as modalidades marcadas no seu cadastro (EMIEP, Pós-Médio ou as duas).
 - **Trabalhos e banca:** cadastro manual ou **importação de PDFs/ZIP** (lê nome do negócio, turma e integrantes da capa e folha de rosto); banca opcional, vinculada depois em "Editar"; lista em abas por modalidade, ordenada por data, com busca.
-- **Resultados:** abas EMIEP | Pós-Médio, trabalhos agrupados por data; **Relatório da banca – com notas (PDF)**, **Parecer para as equipes – sem notas (PDF)** (recomendações + considerações) e **Baixar Excel (.xlsx)**.
+- **Painel do dia:** acompanhamento em tempo real das bancas do dia (trabalhos, bancas concluídas, fichas enviadas e pendentes, por sala e avaliador).
+- **Resultados:** abas EMIEP | Pós-Médio e abas por data de apresentação; **Relatório da banca – com notas (PDF)**, **Parecer para as equipes – sem notas (PDF)** (recomendações + considerações) e **Baixar Excel (.xlsx)**.
 - **Ficha do avaliador:** notas por critério, cronômetro (EMIEP), **Recomendações** para marcar (opcional), **Considerações para a equipe** e **Observações internas** (opcionais).
-- **Certificados (opcional):** configuração separada por modalidade (média mínima, cidade, coordenador do PI que assina); modelo com lacunas.
-- **Tutoriais e Ajuda:** guia do avaliador (PDF/WhatsApp), 13 vídeos narrados (pasta `tutoriais/`).
-- **Backup:** baixar backup completo (.json) e Excel; **encerrar o ano letivo** (apaga trabalhos e fichas da modalidade, mantém professores e configurações); restaurar backup.
+- **Minhas avaliações:** aviso de prazo (banca de hoje, próxima banca e fichas atrasadas), abas por data e situação Atrasada.
+- **Certificados (opcional):** abas por modalidade e por data; configuração separada por modalidade (média mínima, cidade, coordenador do PI que assina); modelo com lacunas.
+- **Tutoriais e Ajuda:** guia do avaliador (PDF/WhatsApp), 15 vídeos narrados (pasta `tutoriais/`).
+- **Backup:** baixar backup completo (.json) e Excel; **encerrar o ano letivo** (apaga trabalhos e fichas da modalidade, mantém professores e configurações); restaurar backup. Ao encerrar o ano, o resumo (médias e situação dos alunos) vai para o Histórico.
+- **Histórico:** consulta dos anos anteriores sem restaurar backup, com busca, Excel por ano e importação de backups antigos.
 
 ## Problemas comuns
 | Mensagem | Solução |
@@ -131,6 +134,7 @@ No Firestore, aba **Dados** → **Iniciar coleção**:
 | "Matrícula não encontrada" | Conferir o ID do documento em `professores` (sem espaços) |
 | "Sem permissão" ao vincular o coordenador | `uid` e `email` precisam ser do **tipo null** (passo 5); regras publicadas (passo 4) |
 | "Sem permissão" ao salvar a configuração do certificado | Publicar as regras atuais do `firestore.rules` (bloco `config`) |
+| Histórico não grava / "Sem permissão" no Histórico | Publicar as regras atuais do `firestore.rules` (bloco `historico`) |
 | Login não abre no celular | Permitir pop-ups ou tentar de novo (a plataforma usa redirecionamento automaticamente) |
 
 ## Atualizações

@@ -326,7 +326,7 @@ function dlg(html,btns){ov.innerHTML=`<div class="ov"><div class="dlg" role="dia
 
 function render(){
  if(!CFG_OK)return semConfig();if(fbUser&&!pronto)return carregando();if(!fbUser)return login();if(!me())return login(true);
- const u=me(),tabs=[['lista','Minhas avaliações'],...(isC()?[['painel','Painel do dia'],['trabalhos','Trabalhos e banca'],['resultados','Resultados'],['certificados','Certificados'],['tutoriais','Tutoriais']]:[]),['ajuda','Ajuda'],...(isC()?[['backup','Backup'],['historico','Histórico']]:[])];
+ const u=me(),tabs=[['lista','Minhas avaliações'],...(isC()?[['trabalhos','Trabalhos e banca'],['painel','Painel do dia'],['resultados','Resultados'],['certificados','Certificados'],['tutoriais','Tutoriais']]:[]),['ajuda','Ajuda'],...(isC()?[['backup','Backup'],['historico','Histórico']]:[])];
  app.innerHTML=`<header class="top"><div class="wrap"><img src="${LOGO_CEDUP}" alt="CEDUP Hermann Hering"><h1>Banca Avaliadora – Projeto Interdisciplinar<small>CEDUP Hermann Hering · EMIEP e Pós-Médio</small></h1>
  <div class="who"><div class="av">${esc(u.nome.replace(/^Prof(a)?\.\s*/,'').charAt(0))}</div><div>${esc(u.nome)}<br><small>${u.papel==='coord'?'Coordenação do PI':'Avaliador(a)'}</small></div><button id="sair">Sair</button></div></div></header>
  <nav class="tabs"><div class="wrap">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${V.tela===k||(V.tela==='ficha'&&k==='lista')?'on':''}">${t}</button>`).join('')}</div></nav>
@@ -699,7 +699,7 @@ function abrirPDF(blob){const u=URL.createObjectURL(blob);dlg(`<h3>PDF pronto</h
 /* ---------- TUTORIAIS (coord) ---------- */
 const TUT=[
  {t:'Primeiro acesso',p:['Abra o link da plataforma enviado pela coordenação do Projeto Interdisciplinar. No celular, você pode usar “Adicionar à tela inicial” para abrir como um aplicativo.','Toque em “Entrar com Google”.','Escolha a conta Google que você vai usar sempre (pode ser Gmail, institucional ou outra).','Digite a sua matrícula e toque em “Confirmar matrícula”. Isso é feito uma única vez.','Nos próximos acessos, basta tocar em “Entrar com Google” e escolher a mesma conta.'],a:'A primeira conta usada fica vinculada à sua matrícula. Se precisar trocar de conta, peça à coordenação do Projeto Interdisciplinar para desvincular.'},
- {t:'Encontrar os trabalhos da sua banca',p:['Na aba “Minhas avaliações” aparecem apenas os trabalhos em que você está na banca, e só da(s) modalidade(s) que a coordenação do Projeto Interdisciplinar liberou para você (EMIEP, Pós-Médio ou as duas).','Se você avalia as duas modalidades, use os botões Todos, EMIEP ou Pós-Médio para filtrar.','Cada trabalho mostra a situação da sua ficha: Pendente, Rascunho ou Enviada.','Toque em “Avaliar” para abrir a ficha.']},
+ {t:'Encontrar os trabalhos da sua banca',p:['Na aba “Minhas avaliações” aparecem apenas os trabalhos em que você está na banca, e só da(s) modalidade(s) que a coordenação do Projeto Interdisciplinar liberou para você (EMIEP, Pós-Médio ou as duas).','Se você avalia as duas modalidades, use os botões Todos, EMIEP ou Pós-Médio para filtrar.','Os trabalhos ficam separados em abas por data de apresentação; a aba “Hoje” já vem aberta no dia da banca. Use “Todas” para ver tudo.','No topo aparecem avisos: a sua próxima banca, quantas fichas faltam hoje e, em vermelho, fichas de apresentações já realizadas que ainda não foram enviadas.','Cada trabalho mostra a situação da sua ficha: Pendente, Rascunho, Enviada ou Atrasada.','Toque em “Avaliar” para abrir a ficha.']},
  {t:'Avaliar um trabalho do EMIEP (Plano de Negócios)',p:['No início da apresentação, toque em “Iniciar” no cronômetro; ao final, toque em “Pausar”.','Se o tempo ficar entre 13 e 17 minutos, toque em “Lançar 2,0 no tempo para toda a equipe”.','A nota é individual: toque no nome de cada integrante para avaliá-lo.','Em cada critério, toque na nota (0,0 / 0,5 / 1,0…) ou digite um valor com decimal no campo ao lado.','Use “Próximo” para passar ao integrante seguinte. Se as notas forem parecidas, use “Copiar estas notas para toda a equipe” e depois ajuste.','A nota final de cada integrante é somada automaticamente.'],a:'Critérios: tempo (2,0), recursos visuais (1,0), domínio do negócio (3,0), oralidade e postura (2,0), respostas à banca (2,0).'},
  {t:'Avaliar um trabalho do Pós-Médio',p:['A ficha tem duas partes: N1 – apresentação escrita e N2 – apresentação oral.','Toque na nota de cada critério ou digite o valor com decimal.','Na parte oral, toque em “Ver conceito” para ler o que avaliar em cada critério.','A média de cada parte e a média final (N1 + N2) / 2 são calculadas automaticamente.']},
  {t:'Enviar a avaliação',p:['Tudo o que você lança é salvo sozinho como rascunho; dá para sair e voltar depois.','Marque as “Recomendações” que se aplicam ao trabalho: elas saem no parecer entregue à equipe, sem notas.','Escreva as “Considerações para a equipe” (pontos fortes e ajustes): elas vão no parecer entregue aos alunos, sem notas. Use “Observações internas” para o que só a coordenação do Projeto Interdisciplinar deve ver.','Toque em “Enviar avaliação”. A plataforma avisa se faltar alguma nota ou se alguma passar do peso do critério.','Depois de enviada, a ficha fica bloqueada. Para corrigir, peça à coordenação do Projeto Interdisciplinar para reabrir.']}
@@ -869,21 +869,23 @@ const semCoord=[...new Set(lista.map(x=>x.t.mod))].filter(m=>!certCfg(m).coord);
 
 /* ---------- AJUDA (vídeos) ---------- */
 const VIDEOS=[
- {f:'01-primeiro-acesso',t:'Como fazer o primeiro acesso',d:'1:06'},
- {f:'02-encontrar-trabalhos',t:'Como encontrar os trabalhos da sua banca',d:'0:58'},
- {f:'03-avaliar-emiep',t:'Como avaliar um trabalho do EMIEP',d:'1:24'},
- {f:'04-avaliar-pos-medio',t:'Como avaliar um trabalho do Pós-Médio',d:'1:01'},
- {f:'05-enviar-avaliacao',t:'Como enviar a avaliação e pedir correção',d:'1:13'}
+ {f:'01-primeiro-acesso',t:'Como fazer o primeiro acesso',d:'1:07'},
+ {f:'02-encontrar-trabalhos',t:'Como encontrar os trabalhos da sua banca',d:'1:24'},
+ {f:'03-avaliar-emiep',t:'Como avaliar um trabalho do EMIEP',d:'1:25'},
+ {f:'04-avaliar-pos-medio',t:'Como avaliar um trabalho do Pós-Médio',d:'1:02'},
+ {f:'05-enviar-avaliacao',t:'Como enviar a avaliação e pedir correção',d:'1:14'}
 ];
 const VIDEOS_COORD=[
  {f:'06-cadastrar-professores',t:'Como cadastrar os professores avaliadores',d:'1:08'},
- {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'1:58'},
- {f:'08-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:20'},
- {f:'09-certificados',t:'Como emitir os certificados de conclusão',d:'1:10'},
- {f:'10-enviar-tutoriais',t:'Como enviar os tutoriais aos professores',d:'0:57'},
- {f:'11-backup-ano-letivo',t:'Como fazer o backup e encerrar o ano letivo',d:'0:55'}
+ {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'2:00'},
+ {f:'08-painel-do-dia',t:'Como acompanhar o dia da banca pelo Painel do dia',d:'1:13'},
+ {f:'09-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:28'},
+ {f:'10-certificados',t:'Como emitir os certificados de conclusão',d:'1:13'},
+ {f:'11-enviar-tutoriais',t:'Como enviar os tutoriais aos professores',d:'1:00'},
+ {f:'12-backup-ano-letivo',t:'Como fazer o backup e encerrar o ano letivo',d:'1:04'},
+ {f:'13-historico',t:'Como consultar o histórico de anos anteriores',d:'1:03'}
 ];
-const VISAO={av:{f:'00-visao-geral-avaliador',t:'Visão geral do avaliador: da ficha aberta ao envio',d:'2:20'},co:{f:'00-visao-geral-coordenacao',t:'Visão geral da coordenação do PI: do início ao fim',d:'2:27'}};
+const VISAO={av:{f:'00-visao-geral-avaliador',t:'Visão geral do avaliador: da ficha aberta ao envio',d:'2:29'},co:{f:'00-visao-geral-coordenacao',t:'Visão geral da coordenação do PI: do início ao fim',d:'2:41'}};
 const LINKS_PROF=()=>[VISAO.av,...VIDEOS];
 const cardVid=(v,rot,dest)=>`<article class="card vid${dest?' dest':''}">${dest?'<span class="tag pos">Comece por aqui</span>':''}<video controls playsinline preload="none" poster="tutoriais/${v.f}.jpg" src="tutoriais/${v.f}.mp4"></video><h3>${rot}${v.t}</h3><div class="meta">Duração: ${v.d}</div></article>`;
 const urlVideo=f=>new URL('tutoriais/'+f+'.mp4',location.href).href;
