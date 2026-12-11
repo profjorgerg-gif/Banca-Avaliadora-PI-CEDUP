@@ -95,6 +95,7 @@ label{font-size:14px;font-weight:600;color:var(--mut);display:block;margin-botto
 .ctx{font-size:1.95cqw;line-height:1.5;margin:0;max-width:88%}.cdt{font-size:1.8cqw;margin:2cqw 0 0}
 .cass{display:flex;justify-content:space-around;width:100%;margin-top:auto}.cass div{width:44%;border-top:.15cqw solid #555;padding-top:.6cqw;display:flex;flex-direction:column;font:700 1.5cqw Arial,sans-serif}.cass small{font:400 1.3cqw Arial,sans-serif;color:#666}
 .lac{background:#fff3b0;border-bottom:.18cqw dashed #b8860b;padding:0 .5cqw;border-radius:.4cqw;color:#7a5a00;font-style:normal;font-family:Arial,sans-serif;font-size:.85em;font-weight:600}
+.recs{display:grid;gap:2px;margin:6px 0 4px}.recs label{display:flex;gap:12px;align-items:flex-start;color:var(--ink);font-weight:400;font-size:15.5px;margin:0;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer;min-height:44px}.recs input{width:22px;min-height:22px;flex:none;margin-top:1px}.recs label:has(input:checked){background:var(--soft);border-radius:8px}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
 </style>
 
@@ -192,6 +193,11 @@ const CRIT={
   {n:'Conclusão',m:1,d:'O aluno respondeu às perguntas de pesquisa ou hipóteses formuladas com adequação.'}]
 };
 const MOD={EMIEP:'EMIEP',POS:'Pós-Médio'};
+const REC={
+ EMIEP:['Revisar a formatação do trabalho conforme as normas da ABNT','Revisar ortografia, gramática e clareza do texto','Revisar a descrição do negócio e o sumário executivo','Aprofundar a análise de mercado (clientes, concorrentes e fornecedores)','Revisar o plano de marketing (produto, preço, praça e promoção)','Revisar o plano operacional (estrutura, processos e capacidade produtiva)','Revisar o plano financeiro (investimentos, custos, receitas e DRE)','Ajustar os indicadores de viabilidade (ponto de equilíbrio, lucratividade, rentabilidade e prazo de retorno)','Revisar a análise de cenários e a matriz SWOT','Melhorar os recursos visuais da apresentação','Adequar o tempo da apresentação'],
+ POS:['Revisar a formatação conforme as normas da ABNT','Revisar as citações e as referências (ABNT)','Revisar ortografia, gramática e coesão do texto','Completar os elementos pré-textuais (capa, folha de rosto, resumo e sumário)','Ampliar a introdução (problema, justificativa e objetivos)','Aprofundar a fundamentação teórica com mais autores','Detalhar a metodologia da pesquisa','Aprofundar a análise e a discussão dos resultados','Relacionar os resultados com a fundamentação teórica','Revisar a conclusão, respondendo ao problema e aos objetivos','Revisar tabelas, gráficos e figuras (título, numeração e fonte)','Melhorar a organização e os recursos visuais da apresentação oral']
+};
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=n=>(n==null||isNaN(n))?'–':n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2});
 const num=v=>{if(v===''||v==null)return null;const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x};
@@ -210,8 +216,8 @@ let S={users:[],trabalhos:[],aval:{},materiais:[],sessao:null};
 let fbUser=null,pronto=false,unsubs=[];
 function save(){}
 const notasIn=x=>Array.isArray(x)?x:Object.keys(x||{}).sort((a,b)=>a-b).map(k=>x[k]);
-const avIn=d=>{const a={...d};if(a.notas)a.notas=notasIn(d.notas);if(a.cons===undefined){a.cons=a.obs||'';a.obs=''}return a};// fichas antigas: observação única vira consideração para a equipe
-const avOut=(t,mat,a)=>{const o={tid:t.id,mat,mod:t.mod,st:a.st,obs:a.obs||'',cons:a.cons||'',em:a.em||null,atualizado:serverTimestamp()};
+const avIn=d=>{const a={...d};if(a.notas)a.notas=notasIn(d.notas);if(a.cons===undefined){a.cons=a.obs||'';a.obs=''}if(!a.rec)a.rec=[];return a};// fichas antigas: observação única vira consideração para a equipe
+const avOut=(t,mat,a)=>{const o={tid:t.id,mat,mod:t.mod,st:a.st,obs:a.obs||'',cons:a.cons||'',rec:a.rec||[],em:a.em||null,atualizado:serverTimestamp()};
  if(t.mod==='EMIEP'){o.notas=Object.fromEntries(a.notas.map((n,i)=>[String(i),n]));o.tempo=a.tempo||0}else{o.n1=a.n1;o.n2=a.n2}return o};
 let tmrAval=null;
 const FS={
@@ -354,7 +360,7 @@ function ficha(){
  if(!t||!podeVer(u,t)){V.tela='lista';return render()}
  const key=t.id+'|'+u.mat;
  let a=S.aval[key];
- if(!a){a=t.mod==='EMIEP'?{st:'rascunho',tempo:0,obs:'',cons:'',notas:t.integrantes.map(()=>CRIT.EMIEP.map(()=>''))}:{st:'rascunho',obs:'',cons:'',n1:CRIT.N1.map(()=>''),n2:CRIT.N2.map(()=>'')}}
+ if(!a){a=t.mod==='EMIEP'?{st:'rascunho',tempo:0,obs:'',cons:'',rec:[],notas:t.integrantes.map(()=>CRIT.EMIEP.map(()=>''))}:{st:'rascunho',obs:'',cons:'',rec:[],n1:CRIT.N1.map(()=>''),n2:CRIT.N2.map(()=>'')}}
  if(t.mod==='EMIEP')while(a.notas.length<t.integrantes.length)a.notas.push(CRIT.EMIEP.map(()=>''));
  if(V.aj==null||V.aj>=t.integrantes.length)V.aj=0;
  const lock=a.st==='enviada',dis=lock?'disabled':'';
@@ -383,6 +389,8 @@ function ficha(){
  }
  el.innerHTML=`<div class="bar"><button id="volta">← Voltar</button><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span></div>
  <section class="ficha">${cab}${corpo}
+ <h3 class="sect">Recomendações <span class="meta" style="font:400 14px 'Source Sans 3',sans-serif">(marque as que se aplicam; saem no parecer da equipe)</span></h3>
+ <div class="recs">${REC[t.mod].map((r,i)=>`<label><input type="checkbox" data-rec="${i}" ${(a.rec||[]).includes(r)?'checked':''} ${dis}><span>${r}</span></label>`).join('')}</div>
  <label for="cons" style="margin-top:14px">Considerações para a equipe <span class="meta">(vão no parecer entregue aos alunos, sem notas)</span></label><textarea id="cons" rows="5" placeholder="Pontos fortes e ajustes que a equipe deve fazer no trabalho" ${dis}>${esc(a.cons||'')}</textarea>
  <label for="obs" style="margin-top:12px">Observações internas <span class="meta">(só a coordenação vê)</span></label><textarea id="obs" rows="2" ${dis}>${esc(a.obs||'')}</textarea>
  <div class="acts sticky"><span class="sp" id="sv">${lock?'Enviada em '+new Date(a.em).toLocaleString('pt-BR'):'Salvo automaticamente como rascunho.'}</span>
@@ -421,6 +429,7 @@ function ficha(){
  }else{ligar(el);totais()}
  document.getElementById('obs').oninput=e=>{a.obs=e.target.value;persist()};
  document.getElementById('cons').oninput=e=>{a.cons=e.target.value;persist()};
+ el.querySelectorAll('[data-rec]').forEach(i=>i.onchange=()=>{a.rec=REC[t.mod].filter((_,k)=>el.querySelector(`[data-rec="${k}"]`).checked).concat((a.rec||[]).filter(x=>!REC[t.mod].includes(x)));persist(true).catch(()=>{})});
  const env=document.getElementById('env');
  if(env)env.onclick=()=>{
   const vals=t.mod==='EMIEP'?a.notas.flatMap(n=>n.map((v,i)=>[v,CRIT.EMIEP[i].m])):[...a.n1.map((v,i)=>[v,CRIT.N1[i].m]),...a.n2.map((v,i)=>[v,CRIT.N2[i].m])];
@@ -631,7 +640,7 @@ async function gerarPDF(btn){
     footStyles:{fillColor:[238,241,249],textColor:[27,42,107],fontStyle:'bold'},didParseCell:d=>{if(d.column.index>0)d.cell.styles.halign='right'}});
    y=doc.lastAutoTable.finalY+5;
    doc.setFontSize(8.5);doc.setTextColor(90);
-   const obs=envE.flatMap(e=>{const a=A(t.id,e),r=[];if((a.cons||'').trim())r.push([`Considerações de ${nomeDe(e)}`,a.cons]);if((a.obs||'').trim())r.push([`Obs. interna de ${nomeDe(e)}`,a.obs]);return r});
+   const obs=envE.flatMap(e=>{const a=A(t.id,e),r=[];if((a.rec||[]).length)r.push([`Recomendações de ${nomeDe(e)}`,a.rec.join('; ')]);if((a.cons||'').trim())r.push([`Considerações de ${nomeDe(e)}`,a.cons]);if((a.obs||'').trim())r.push([`Obs. interna de ${nomeDe(e)}`,a.obs]);return r});
    if(fal.length){doc.text('Aguardando ficha: '+fal.map(nomeDe).join(', '),M,y,{maxWidth:W-2*M});y+=5}
    obs.forEach(([n,o])=>{const l=doc.splitTextToSize(`${n}: ${o.replace(/\s*\n\s*/g,' ')}`,W-2*M);if(y+l.length*4>280){doc.addPage();cab();y=38}doc.text(l,M,y);y+=l.length*4});
    // assinaturas
@@ -873,7 +882,14 @@ async function gerarParecer(ts,btn,unico){
    const l0=doc.splitTextToSize('A banca avaliadora registrou as considerações abaixo sobre o trabalho escrito e a apresentação oral. A equipe deve analisá-las e realizar os ajustes indicados na versão final do trabalho.',W-2*M);
    doc.text(l0,M,y);y+=l0.length*5+6;
    const cons=t.aval.map(e=>[nomeDe(e),A(t.id,e)]).filter(([,a])=>a&&a.st==='enviada'&&(a.cons||'').trim());
-   if(!cons.length){doc.setFont('helvetica','italic');doc.setTextColor(110);doc.text('Ainda não há considerações registradas pela banca para este trabalho.',M,y);y+=10}
+   const envA=t.aval.map(e=>A(t.id,e)).filter(a=>a&&a.st==='enviada'),cont=new Map();
+   envA.forEach(a=>(a.rec||[]).forEach(r=>cont.set(r,(cont.get(r)||0)+1)));
+   const ordem=[...(REC[t.mod]||[]).filter(r=>cont.has(r)),...[...cont.keys()].filter(r=>!(REC[t.mod]||[]).includes(r))];
+   if(ordem.length){nova(14);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...NAVY);doc.text('Recomendações da banca',M,y);y+=3;doc.setDrawColor(...RED);doc.setLineWidth(.4);doc.line(M,y,M+52,y);y+=6;
+    ordem.forEach(r=>{const n=cont.get(r),txt=r+(n>1?` (indicada por ${n} avaliadores)`:'');const ls=doc.splitTextToSize(txt,W-2*M-10);nova(ls.length*5+2);
+     doc.setDrawColor(...NAVY);doc.setLineWidth(.35);doc.rect(M+1,y-3.3,3.6,3.6);doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(30);doc.text(ls,M+8,y);y+=ls.length*5+1.5});
+    y+=6;if(cons.length){nova(14);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...NAVY);doc.text('Considerações dos avaliadores',M,y);y+=9}}
+   if(!cons.length&&!ordem.length){doc.setFont('helvetica','italic');doc.setTextColor(110);doc.text('Ainda não há considerações registradas pela banca para este trabalho.',M,y);y+=10}
    cons.forEach(([n,a],i)=>{
     nova(22);doc.setFillColor(...NAVY);doc.circle(M+3,y-1.4,3,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(255);doc.text(String(i+1),M+3,y-.2,{align:'center'});
     doc.setFontSize(11.5);doc.setTextColor(...NAVY);doc.text('Avaliador(a): '+n,M+9,y);y+=3;doc.setDrawColor(...RED);doc.setLineWidth(.4);doc.line(M+9,y,M+60,y);y+=6;
