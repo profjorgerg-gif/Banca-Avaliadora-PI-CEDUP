@@ -241,7 +241,11 @@ const FS={
  unlink:(mat,old)=>{const b=writeBatch(db);b.update(doc(db,'professores',mat),{uid:null,email:null});if(old)b.delete(doc(db,'vinculos',old));return b.commit().catch(FS.erro)},
  setMat:o=>{const{id,...r}=o;return setDoc(doc(db,'materiais',id),r).catch(FS.erro)},
  delMat:m=>deleteDoc(doc(db,'materiais',m.id)).catch(FS.erro),
- setCert:c=>setDoc(doc(db,'config','certificado'),c).catch(FS.erro)
+ setCert:c=>setDoc(doc(db,'config','certificado'),c).catch(FS.erro),
+ async lotes(ops){try{for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}}catch(e){FS.erro(e)}},
+ zerar:(tids,avIds)=>FS.lotes([...tids.map(id=>b=>b.delete(doc(db,'trabalhos',id))),...avIds.map(id=>b=>b.delete(doc(db,'avaliacoes',id)))]),
+ restaurar:(ts,avs)=>FS.lotes([...ts.map(t=>{const{id,...r}=t;return b=>b.set(doc(db,'trabalhos',id),{mod:r.mod,data:r.data||'',titulo:r.titulo||'',curso:r.curso||'',turma:r.turma||'',sala:r.sala||'',integrantes:r.integrantes||[],aval:r.aval||[]})}),
+  ...avs.map(a=>{const o={...a};if(Array.isArray(o.notas))o.notas=Object.fromEntries(o.notas.map((n,i)=>[String(i),n]));return b=>b.set(doc(db,'avaliacoes',a.tid+'_'+a.mat),o)})])
 };
 function autoRender(){if(document.querySelector('#ov .dlg'))return;if(['lista','resultados'].includes(V.tela))render()}
 function ouvir(){
@@ -312,14 +316,14 @@ function dlg(html,btns){ov.innerHTML=`<div class="ov"><div class="dlg" role="dia
 
 function render(){
  if(!CFG_OK)return semConfig();if(fbUser&&!pronto)return carregando();if(!fbUser)return login();if(!me())return login(true);
- const u=me(),tabs=[['lista','Minhas avaliações'],...(isC()?[['trabalhos','Trabalhos e banca'],['resultados','Resultados'],['certificados','Certificados'],['tutoriais','Tutoriais']]:[]),['ajuda','Ajuda']];
+ const u=me(),tabs=[['lista','Minhas avaliações'],...(isC()?[['trabalhos','Trabalhos e banca'],['resultados','Resultados'],['certificados','Certificados'],['tutoriais','Tutoriais'],['backup','Backup']]:[]),['ajuda','Ajuda']];
  app.innerHTML=`<header class="top"><div class="wrap"><img src="${LOGO_CEDUP}" alt="CEDUP Hermann Hering"><h1>Banca Avaliadora – Projeto Interdisciplinar<small>CEDUP Hermann Hering · EMIEP e Pós-Médio</small></h1>
  <div class="who"><div class="av">${esc(u.nome.replace(/^Prof(a)?\.\s*/,'').charAt(0))}</div><div>${esc(u.nome)}<br><small>${u.papel==='coord'?'Coordenação do PI':'Avaliador(a)'}</small></div><button id="sair">Sair</button></div></div></header>
  <nav class="tabs"><div class="wrap">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${V.tela===k||(V.tela==='ficha'&&k==='lista')?'on':''}">${t}</button>`).join('')}</div></nav>
  <main class="wrap main" id="tela"></main>`;
  document.getElementById('sair').onclick=()=>{V={tela:'lista',filtro:'todas'};signOut(auth)};
  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{V.tela=b.dataset.tab;V.edit=null;render()});
- ({lista,ficha,trabalhos,resultados,certificados,tutoriais,ajuda,implantacao})[V.tela]();
+ ({lista,ficha,trabalhos,resultados,certificados,tutoriais,ajuda,backup,implantacao})[V.tela]();
  window.scrollTo(0,0);
 }
 
@@ -859,7 +863,7 @@ const VIDEOS=[
 ];
 const VIDEOS_COORD=[
  {f:'06-cadastrar-professores',t:'Como cadastrar os professores avaliadores',d:'1:08'},
- {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'1:51'},
+ {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'1:58'},
  {f:'08-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:20'},
  {f:'09-certificados',t:'Como emitir os certificados de conclusão',d:'1:06'},
  {f:'10-enviar-tutoriais',t:'Como enviar os tutoriais aos professores',d:'0:57'}
@@ -1044,6 +1048,65 @@ function impLigar(el){
   finally{b.disabled=false;b.textContent=t0}
  };
 }
+
+/* ---------- BACKUP E ENCERRAMENTO DO ANO LETIVO (coord) ---------- */
+const bkDados=()=>{
+ const ts=S.trabalhos.filter(t=>MODS_C().includes(t.mod)),ids=new Set(ts.map(t=>t.id));
+ const avs=Object.entries(S.aval).filter(([k])=>ids.has(k.split('|')[0])).map(([k,a])=>{const[tid,mat]=k.split('|');const{atualizado,...r}=a;return{...r,tid,mat}});
+ return{sistema:'Banca Avaliadora PI – CEDUP Hermann Hering',versao:1,gerado:new Date().toISOString(),por:me().nome,modalidades:MODS_C(),
+  professores:S.users.map(({uid,...u})=>u),trabalhos:ts,avaliacoes:avs,config:S.cert||null,materiais:S.materiais||[]};
+};
+function backup(){
+ const el=document.getElementById('tela'),d=bkDados(),ano=new Date().getFullYear();
+ const mods=MODS_C().map(m=>MOD[m]).join(' e ');
+ el.innerHTML=`<div class="bar"><h2>Backup e ano letivo</h2></div>
+ <p class="meta" style="max-width:72ch;margin-top:-6px">Modalidade(s) sob sua coordenação do PI: <b>${mods}</b>. O backup e o encerramento valem só para elas.</p>
+ <div class="grid">
+ <section class="card"><h3>1. Baixar o backup completo</h3>
+  <p class="meta" style="margin:0">Arquivo com todos os dados: ${d.trabalhos.length} trabalho(s), ${d.avaliacoes.length} ficha(s) de avaliação, ${d.professores.length} professor(es), recomendações, considerações e configuração do certificado. Guarde em local seguro (Google Drive, pen drive).</p>
+  <div class="acts" style="justify-content:flex-start"><button class="pri" id="bk_json">Baixar backup (.json)</button><button id="bk_xls">Baixar Excel dos resultados</button></div>
+  <p class="meta" style="margin:0">Recomendado também: gerar os PDFs do relatório da banca e dos pareceres em Resultados, para o arquivo da escola.</p></section>
+ <section class="card"><h3>2. Encerrar o ano letivo</h3>
+  <p class="meta" style="margin:0">Apaga os trabalhos e as fichas de avaliação de ${mods}, deixando a plataforma pronta para o próximo ano. <b>Professores, vínculos de conta Google, configuração do certificado e materiais são mantidos.</b></p>
+  <label class="imc" style="font-weight:400"><input type="checkbox" id="bk_ok" ${V.bkOk?'checked':''}> Já baixei e guardei o backup deste ano</label>
+  <div class="acts" style="justify-content:flex-start"><button class="red" id="bk_zerar">Encerrar ano letivo e zerar</button></div></section>
+ <section class="card"><h3>3. Restaurar um backup</h3>
+  <p class="meta" style="margin:0">Recoloca na plataforma os trabalhos e as fichas de um arquivo de backup (.json), por exemplo para consultar um ano anterior ou desfazer um encerramento. Trabalhos com o mesmo código são substituídos.</p>
+  <input id="bk_arq" type="file" accept=".json,application/json">
+  <div class="acts" style="justify-content:flex-start"><button id="bk_rest">Restaurar backup</button></div></section>
+ </div>`;
+ document.getElementById('bk_json').onclick=async()=>{const dt=new Date(),p2=x=>String(x).padStart(2,'0');
+  await salvarBlob(new Blob([JSON.stringify(bkDados(),null,1)],{type:'application/json'}),`Backup Banca PI - ${mods} - ${ano} - ${p2(dt.getDate())}-${p2(dt.getMonth()+1)}-${dt.getFullYear()} ${p2(dt.getHours())}h${p2(dt.getMinutes())}.json`);
+  V.bkOk=true;const c=document.getElementById('bk_ok');if(c)c.checked=true};
+ document.getElementById('bk_xls').onclick=e=>{V.rf='todas';baixarExcel(e.currentTarget)};
+ document.getElementById('bk_ok').onchange=e=>V.bkOk=e.target.checked;
+ document.getElementById('bk_zerar').onclick=()=>{
+  if(!V.bkOk)return dlg('<h3>Faça o backup antes</h3><p>Baixe o backup completo e marque “Já baixei e guardei o backup deste ano” antes de encerrar o ano letivo.</p>',[{t:'Ok',c:'pri'}]);
+  const dd=bkDados();
+  dlg(`<h3>Encerrar o ano letivo?</h3><p>Serão apagados <b>${dd.trabalhos.length} trabalho(s)</b> e <b>${dd.avaliacoes.length} ficha(s)</b> de ${mods}. Essa ação não pode ser desfeita, a não ser restaurando o backup.</p>
+   <label for="bk_conf">Para confirmar, digite <b>ZERAR</b></label><input id="bk_conf" autocomplete="off"><p class="erro" id="bk_err"></p>`,
+   [{t:'Cancelar'},{t:'Encerrar e zerar',c:'red',f:()=>{
+    if(document.getElementById('bk_conf').value.trim().toUpperCase()!=='ZERAR'){document.getElementById('bk_err').textContent='Digite ZERAR para confirmar.';return false}
+    const ids=new Set(dd.trabalhos.map(t=>t.id));
+    FS.zerar(dd.trabalhos.map(t=>t.id),dd.avaliacoes.map(a=>a.tid+'_'+a.mat));
+    S.trabalhos=S.trabalhos.filter(t=>!ids.has(t.id));for(const k in S.aval)if(ids.has(k.split('|')[0]))delete S.aval[k];
+    V.bkOk=false;save();toast('Ano letivo encerrado. Plataforma pronta para o próximo ano.');render()}}]);
+ };
+ document.getElementById('bk_rest').onclick=async()=>{
+  const f=document.getElementById('bk_arq').files[0];
+  if(!f)return dlg('<h3>Escolha o arquivo</h3><p>Selecione um arquivo de backup (.json) gerado pela plataforma.</p>',[{t:'Ok',c:'pri'}]);
+  let d;try{d=JSON.parse(await f.text())}catch(e){d=null}
+  if(!d||!Array.isArray(d.trabalhos)||!Array.isArray(d.avaliacoes))return dlg('<h3>Arquivo inválido</h3><p>Este arquivo não é um backup da Banca Avaliadora PI.</p>',[{t:'Ok',c:'pri'}]);
+  const ts=d.trabalhos.filter(t=>t&&t.id&&MODS_C().includes(t.mod)),ids=new Set(ts.map(t=>t.id)),avs=d.avaliacoes.filter(a=>a&&ids.has(a.tid)&&a.mat);
+  const faltam=[...new Set(ts.flatMap(t=>t.aval||[]))].filter(m=>!S.users.some(u=>u.mat===m));
+  dlg(`<h3>Restaurar backup?</h3><p>Gerado em ${esc(new Date(d.gerado).toLocaleString('pt-BR'))} por ${esc(d.por||'')}.</p><p>Serão restaurados <b>${ts.length} trabalho(s)</b> e <b>${avs.length} ficha(s)</b>${ts.length<d.trabalhos.length?' (só das modalidades sob sua coordenação)':''}.</p>${faltam.length?`<p class="erro">Matrículas da banca que não estão cadastradas: ${faltam.map(esc).join(', ')}. Cadastre esses professores para que vejam os trabalhos.</p>`:''}`,
+   [{t:'Cancelar'},{t:'Restaurar',c:'pri',f:()=>{
+    ts.forEach(t=>{const i=S.trabalhos.findIndex(x=>x.id===t.id);const o={id:t.id,mod:t.mod,data:t.data||'',titulo:t.titulo||'',curso:t.curso||'',turma:t.turma||'',sala:t.sala||'',integrantes:t.integrantes||[],aval:t.aval||[]};if(i>=0)S.trabalhos[i]=o;else S.trabalhos.push(o)});
+    avs.forEach(a=>{S.aval[a.tid+'|'+a.mat]={...a,notas:a.notas?notasArr(a.notas):a.notas}});
+    FS.restaurar(ts,avs);save();toast('Backup restaurado');render()}}]);
+ };
+}
+const notasArr=x=>Array.isArray(x)?x:Object.keys(x||{}).sort((a,b)=>a-b).map(k=>x[k]);
 
 function implantacao(){
  document.getElementById('tela').innerHTML=`<div class="bar"><h2>Caminho até a versão definitiva</h2></div>
