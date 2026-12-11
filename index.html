@@ -878,7 +878,7 @@ const VIDEOS=[
 ];
 const VIDEOS_COORD=[
  {f:'06-cadastrar-professores',t:'Como cadastrar os professores avaliadores',d:'1:08'},
- {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'2:16'},
+ {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'2:19'},
  {f:'08-painel-do-dia',t:'Como acompanhar o dia da banca pelo Painel do dia',d:'1:13'},
  {f:'09-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:28'},
  {f:'10-certificados',t:'Como emitir os certificados de conclusão',d:'1:13'},
@@ -996,7 +996,7 @@ function impExtrair(paginas,arquivo){
  if(r.titulo&&r.titulo===r.titulo.toUpperCase())r.titulo=r.titulo.toLowerCase().split(/\s+/).map((w,i)=>(i&&IMP_MIN.has(w))?w:w.length<=2?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
  if(!r.titulo)r.avisos.push('nome do negócio não encontrado');
  if(!r.alunos.length)r.avisos.push('integrantes não encontrados');
- if(!r.turma)r.avisos.push('turma não encontrada');
+ if(!r.turma)r.avisos.push('turma não consta no arquivo');
  return r;
 }
 
@@ -1004,18 +1004,19 @@ function impHTML(){return `<details class="card cfgc imp" ${V.imp?'open':''}><su
  <p class="meta" style="margin:0">Envie os PDFs dos trabalhos, ou um arquivo ZIP com vários PDFs. A plataforma lê a capa e a folha de rosto e preenche o nome do negócio, a turma e os integrantes. Confira na lista antes de cadastrar.</p>
  <div class="fgrid"><div><label for="im_mod">Modalidade</label><select id="im_mod">${['POS','EMIEP'].filter(m=>MODS_C().includes(m)).map(m=>`<option value="${m}">${MOD[m]}</option>`).join('')}</select></div>
  <div><label for="im_data">Data da apresentação <span class="meta">(sugerida para todos; ajuste em cada trabalho ou deixe em branco)</span></label><input id="im_data" type="date" value="${hoje()}"></div></div>
- <div class="fgrid"><div><label for="im_curso">Curso</label><input id="im_curso" value="Técnico em Administração"></div><div><label for="im_sala">Local e horário <span class="meta">(opcional, sugerido para todos)</span></label><input id="im_sala"></div></div>
+ <div class="fgrid"><div><label for="im_curso">Curso</label><input id="im_curso" value="Técnico em Administração"></div><div><label for="im_turma">Turma <span class="meta">(opcional, usada quando o arquivo não informa)</span></label><input id="im_turma" placeholder="Ex.: 301"></div></div>
+ <div class="fgrid"><div><label for="im_sala">Local e horário <span class="meta">(opcional, sugerido para todos)</span></label><input id="im_sala"></div></div>
  <div><label>Professores da banca para todos os trabalhos importados <span class="meta">(opcional: pode cadastrar agora e vincular a banca depois)</span></label><div class="chks" id="im_chks"></div></div>
  <div><label for="im_arq">Arquivos</label><input id="im_arq" type="file" accept=".pdf,.zip,application/pdf,application/zip" multiple></div>
  <div class="acts"><button class="pri" id="im_ler">Ler arquivos</button></div>
  <div id="im_res"></div></details>`}
 function impLigar(el){
  const mod=document.getElementById('im_mod'),chks=document.getElementById('im_chks');
- if(V.impCfg){mod.value=V.impCfg.mod;['im_data','im_curso','im_sala'].forEach(k=>document.getElementById(k).value=V.impCfg[k])}
+ if(V.impCfg){mod.value=V.impCfg.mod;['im_data','im_curso','im_turma','im_sala'].forEach(k=>document.getElementById(k).value=V.impCfg[k]||'')}
  const desenhaChks=()=>{const sel=new Set([...chks.querySelectorAll('input:checked')].map(i=>i.value).concat(V.impCfg?.aval||[]));const us=S.users.filter(u=>modsDe(u).includes(mod.value));
   chks.innerHTML=us.length?us.map(u=>`<label><input type="checkbox" value="${esc(u.mat)}" ${sel.has(u.mat)?'checked':''}>${esc(u.nome)} <span class="meta">· mat. ${esc(u.mat)}</span></label>`).join(''):'<span class="meta">Nenhum professor habilitado para esta modalidade.</span>'};
  desenhaChks();mod.onchange=()=>{V.impCfg&&(V.impCfg.aval=[]);desenhaChks()};
- const cfg=()=>({mod:mod.value,im_data:document.getElementById('im_data').value,im_curso:document.getElementById('im_curso').value.trim(),im_sala:document.getElementById('im_sala').value.trim(),aval:[...chks.querySelectorAll('input:checked')].map(i=>i.value)});
+ const cfg=()=>({mod:mod.value,im_data:document.getElementById('im_data').value,im_curso:document.getElementById('im_curso').value.trim(),im_turma:document.getElementById('im_turma').value.trim(),im_sala:document.getElementById('im_sala').value.trim(),aval:[...chks.querySelectorAll('input:checked')].map(i=>i.value)});
  const res=document.getElementById('im_res');
  const desenha=()=>{if(!V.imp){res.innerHTML='';return}
   const n=V.imp.filter(x=>x.inc).length;
@@ -1069,7 +1070,7 @@ function impLigar(el){
      out.push({...r,inc:!dup})}
     catch(err){console.error(err);out.push({titulo:'',alunos:[],turma:'',arquivo:lista[i].nome,avisos:['não foi possível ler este PDF'],inc:false})}
    }
-   V.impCfg=cfg();out.forEach(x=>{x.data=V.impCfg.im_data;x.sala=V.impCfg.im_sala});V.imp=out;desenha();res.scrollIntoView({block:'start'});
+   V.impCfg=cfg();out.forEach(x=>{x.data=V.impCfg.im_data;x.sala=V.impCfg.im_sala;if(!x.turma&&V.impCfg.im_turma){x.turma=V.impCfg.im_turma;x.avisos=x.avisos.map(a=>a==='turma não consta no arquivo'?'turma não consta no arquivo (usada a informada acima)':a)}});V.imp=out;desenha();res.scrollIntoView({block:'start'});
   }catch(err){console.error(err);dlg('<h3>Não foi possível ler os arquivos</h3><p>Verifique a conexão com a internet e tente de novo.</p>',[{t:'Ok',c:'pri'}])}
   finally{b.disabled=false;b.textContent=t0}
  };
