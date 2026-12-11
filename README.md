@@ -116,7 +116,7 @@ No Firestore, aba **Dados** → **Iniciar coleção**:
 
 ## Funcionalidades (perfil Coordenação do PI)
 - **Coordenação por modalidade:** o coordenador do PI vê e gerencia só as modalidades marcadas no seu cadastro (EMIEP, Pós-Médio ou as duas).
-- **Trabalhos e banca:** cadastro manual ou **importação de PDFs/ZIP** (lê nome do negócio, turma e integrantes da capa e folha de rosto); banca opcional, vinculada depois em "Editar"; lista em abas por modalidade, ordenada por data, com busca.
+- **Trabalhos e banca:** cadastro manual ou **importação de PDFs/ZIP** (lê nome do negócio, turma e integrantes da capa e folha de rosto); data e local de apresentação individuais para cada trabalho na conferência (ou em branco, para definir depois); banca opcional, vinculada depois em "Editar"; lista em abas por modalidade, ordenada por data, com busca.
 - **Painel do dia:** acompanhamento em tempo real das bancas do dia (trabalhos, bancas concluídas, fichas enviadas e pendentes, por sala e avaliador).
 - **Resultados:** abas EMIEP | Pós-Médio e abas por data de apresentação; **Relatório da banca – com notas (PDF)**, **Parecer para as equipes – sem notas (PDF)** (recomendações + considerações) e **Baixar Excel (.xlsx)**.
 - **Ficha do avaliador:** notas por critério, cronômetro (EMIEP), **Recomendações** para marcar (opcional), **Considerações para a equipe** e **Observações internas** (opcionais).

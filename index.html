@@ -102,6 +102,7 @@ label{font-size:14px;font-weight:600;color:var(--mut);display:block;margin-botto
 .mtabs{margin-top:10px;width:100%}.mtabs button{flex:1}.mtabs .ct{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:#ffffff33;font-size:13px}.mtabs button:not(.on) .ct{background:var(--soft)}
 .rtabs{width:auto;margin-top:0;min-width:min(100%,340px)}
 .dgr{margin:22px 0 10px;font-size:19px;color:var(--navy);border-bottom:2px solid var(--line);padding-bottom:6px}.dgr .meta{font:400 15px 'Source Sans 3',sans-serif}
+.imall{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:8px}.imall>div{flex:1 1 180px}.imall label{margin-top:0}
 .dtabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:4px 0 6px;scroll-snap-type:x proximity}.dtabs button{flex:none;border-radius:99px;min-height:42px;scroll-snap-align:start;font-weight:600}.dtabs button.on{background:var(--navyf);color:#fff;border-color:var(--navyf)}.dtabs button.hj:not(.on){border-color:#c8202a;color:var(--red)}.dtabs .ct{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:var(--soft);font-size:13px;color:var(--ink)}.dtabs .on .ct{background:#ffffff33;color:#fff}
 .aviso-p{padding:12px 14px;border-radius:10px;margin:0 0 10px;font-size:15.5px}.aviso-p.atr{background:#c8202a14;color:var(--red);border:1px solid #c8202a55}.aviso-p.hj{background:var(--soft);border-left:4px solid #1b2a6b}.aviso-p.prox{background:var(--soft)}
 .st.atr{color:var(--red)}.pdsel{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.pdsel select{width:auto;min-width:220px}
@@ -469,12 +470,12 @@ function trabalhos(){
  const el=document.getElementById('tela'),e=V.edit,eu=V.editU?S.users.find(u=>u.mat===V.editU):null;
  const f=e?S.trabalhos.find(x=>x.id===e)||{}:{mod:MODS_C()[0],curso:'Técnico em Administração',data:hoje(),integrantes:[],aval:[]};
  el.innerHTML=`<div class="bar"><h2>Trabalhos e composição das bancas</h2></div>${impHTML()}<div class="two">
- <section class="card"><h3>Trabalhos cadastrados</h3>${(n=>n?`<p class="erro" style="margin:0">${n} trabalho(s) ainda sem banca vinculada.</p>`:'')(S.trabalhos.filter(t=>MODS_C().includes(t.mod)&&!t.aval.length).length)}
+ <section class="card"><h3>Trabalhos cadastrados</h3>${(n=>n?`<p class="erro" style="margin:0">${n} trabalho(s) ainda sem banca vinculada.</p>`:'')(S.trabalhos.filter(t=>MODS_C().includes(t.mod)&&!t.aval.length).length)}${(n=>n?`<p class="erro" style="margin:0">${n} trabalho(s) ainda sem data de apresentação.</p>`:'')(S.trabalhos.filter(t=>MODS_C().includes(t.mod)&&!t.data).length)}
  ${(()=>{const ms=['EMIEP','POS'].filter(m=>MODS_C().includes(m));if(!ms.includes(V.tm))V.tm=ms[0];return`${ms.length>1?`<div class="seg mtabs" role="tablist">${ms.map(m=>`<button role="tab" data-tm="${m}" class="${V.tm===m?'on':''}">${MOD[m]} <span class="ct">${S.trabalhos.filter(t=>t.mod===m).length}</span></button>`).join('')}</div>`:''}
  <input id="tbusca" type="search" placeholder="Buscar por trabalho, turma ou integrante" value="${esc(V.tb||'')}" style="margin-top:10px">`})()}
  ${[V.tm].map(m=>{const q=IMP_SEM_ACENTO(V.tb||'').trim(),g=S.trabalhos.filter(t=>t.mod===m&&(!q||IMP_SEM_ACENTO([t.titulo,t.turma,...t.integrantes].join(' ')).includes(q))).sort(ordData);return`<h4 class="mgr"><span class="tag ${m==='POS'?'pos':''}">${MOD[m]}</span> ${g.length} trabalho(s)${q?' encontrado(s)':''}</h4>
  ${g.length?`<div class="scroll"><table class="stack lst"><thead><tr><th>Apresentação</th><th>Trabalho</th><th>Turma</th><th>Banca</th><th></th></tr></thead><tbody>
- ${g.map(t=>`<tr><td><b>${esc(dataBR(t.data))||'–'}</b>${t.sala?`<br><span class="meta">${esc(t.sala)}</span>`:''}</td><td><b>${esc(t.titulo)}</b><br><span class="meta">${t.integrantes.length} integrante(s)</span></td><td>${esc(t.turma)}</td><td>${t.aval.length?t.aval.map(x=>esc(nomeDe(x))).join('<br>'):'<span class="st ras">Sem banca – toque em Editar</span>'}</td><td><button data-ed="${t.id}">Editar</button> <button data-del="${t.id}">Excluir</button></td></tr>`).join('')}
+ ${g.map(t=>`<tr><td>${t.data?`<b>${esc(dataBR(t.data))}</b>`:'<span class="st atr">Sem data</span>'}${t.sala?`<br><span class="meta">${esc(t.sala)}</span>`:''}</td><td><b>${esc(t.titulo)}</b><br><span class="meta">${t.integrantes.length} integrante(s)</span></td><td>${esc(t.turma)}</td><td>${t.aval.length?t.aval.map(x=>esc(nomeDe(x))).join('<br>'):'<span class="st ras">Sem banca – toque em Editar</span>'}</td><td><button data-ed="${t.id}">Editar</button> <button data-del="${t.id}">Excluir</button></td></tr>`).join('')}
  </tbody></table></div>`:'<p class="meta">Nenhum trabalho cadastrado.</p>'}`}).join('')}</section>
  <section class="card"><h3>${e?'Editar trabalho':'Novo trabalho'}</h3>
  <div class="fgrid"><div><label for="fm">Modalidade</label><select id="fm">${['EMIEP','POS'].filter(m=>MODS_C().includes(m)||f.mod===m).map(m=>`<option value="${m}" ${f.mod===m?'selected':''}>${MOD[m]}</option>`).join('')}</select></div>
@@ -877,7 +878,7 @@ const VIDEOS=[
 ];
 const VIDEOS_COORD=[
  {f:'06-cadastrar-professores',t:'Como cadastrar os professores avaliadores',d:'1:08'},
- {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'2:00'},
+ {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'2:16'},
  {f:'08-painel-do-dia',t:'Como acompanhar o dia da banca pelo Painel do dia',d:'1:13'},
  {f:'09-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:28'},
  {f:'10-certificados',t:'Como emitir os certificados de conclusão',d:'1:13'},
@@ -966,6 +967,7 @@ function impExtrair(paginas,arquivo){
  const GENERICO=/^(PLANO DE NEGOCIOS?|TRABALHO INTERDISCIPLINAR)\.?$/;
  const FIM=/^(BLUMENAU|ANO \d{4}|\d{4}$)/;
  const limpa=s=>s.replace(/^[\s:–-]+|[\s.;:]+$/g,'').trim();
+ const nomeL=s=>limpa(s.replace(/^[^A-Za-zÀ-ÿ]+/,'')),ROT=/^(ALUN[OA]S?|AUTOR(ES|AS|A)?|INTEGRANTES|EQUIPE)\s*:\s*/i,PROF=/^(PROFESSOR|PROFESSORA|PROFESSORES|ORIENTADOR|ORIENTADORA|ORIENTADORES|COORIENTADOR|DOCENTES?)\b/;
  const r={titulo:'',alunos:[],turma:'',arquivo,avisos:[]};
  // título pela folha de rosto
  for(let i=0;i<U.length&&!r.titulo;i++){
@@ -977,20 +979,20 @@ function impExtrair(paginas,arquivo){
  }
  // alunos
  for(let i=0;i<U.length;i++){
-  if(!/^ALUN[OA]S?\s*:/.test(U[i]))continue;
+  if(!/^(ALUN[OA]S?|AUTOR(ES|AS|A)?|INTEGRANTES|EQUIPE)\s*:/.test(U[i]))continue;
   let s=todas[i].slice(todas[i].indexOf(':')+1);
-  for(let j=i+1;j<U.length&&j<i+4;j++){if(/:/.test(U[j])||CAB.test(U[j])||FIM.test(U[j]))break;s+=' '+todas[j]}
-  r.alunos=s.split(/,|;|\s+E\s+|\s+e\s+/).map(limpa).filter(x=>x.length>3).map(impNome);break;
+  for(let j=i+1;j<U.length&&j<i+10;j++){const uj=IMP_SEM_ACENTO(nomeL(todas[j]));if(/:/.test(U[j])||PROF.test(uj)||CAB.test(U[j])||FIM.test(uj)||GENERICO.test(uj))break;s+=', '+todas[j]}
+  r.alunos=s.split(/,|;|\s+E\s+|\s+e\s+/).map(nomeL).filter(x=>x.length>3&&/[a-zà-ÿ]/i.test(x)).map(impNome);break;
  }
  // capa (página 1): o que vem depois do cabeçalho até BLUMENAU
- const capa=(paginas[0]||[]).filter(l=>{const u=IMP_SEM_ACENTO(l);return !CAB.test(u)&&!/^CURSO\b/.test(u)}).map(l=>limpa(l.replace(/^EMPRESA\s+/i,'')));
- const fimCapa=capa.findIndex(l=>FIM.test(IMP_SEM_ACENTO(l)));
+ const capa=(paginas[0]||[]).filter(l=>{const u=IMP_SEM_ACENTO(l);return !CAB.test(u)&&!/^CURSO\b/.test(u)}).map(l=>nomeL(l.replace(/^EMPRESA\s+/i,'').replace(ROT,'')));
+ const fimCapa=capa.findIndex(l=>FIM.test(IMP_SEM_ACENTO(l))||PROF.test(IMP_SEM_ACENTO(l)));
  const blocoCapa=(fimCapa>=0?capa.slice(0,fimCapa):capa).filter(l=>l&&!GENERICO.test(IMP_SEM_ACENTO(l).replace(/:$/,'')));
  const ehAluno=l=>r.alunos.some(a=>IMP_SEM_ACENTO(a).split(' ')[0]===IMP_SEM_ACENTO(l).split(' ')[0]);
  if(!r.titulo){const t=blocoCapa.find(l=>!ehAluno(l));if(t)r.titulo=t}
  if(!r.alunos.length){r.alunos=blocoCapa.filter(l=>IMP_SEM_ACENTO(l)!==IMP_SEM_ACENTO(r.titulo)).map(impNome);if(r.alunos.length)r.avisos.push('integrantes lidos da capa')}
  // turma
- for(const u of U){const m=u.match(/TURMA\s*:?\s*(?:ADM\s*)?(\d{3})\b/);if(m){r.turma=m[1];break}}
+ for(const u of U){const m=u.match(/TURMA\s*:?\s*(?:ADM\s*)?(\d{3})\b/)||u.match(/TURMA\s*:?\s*(\d\s*[º°O]?\s*(?:ANO\s*)?[A-Z]{2,5}\s*\d?)\b/);if(m){r.turma=m[1].replace(/\s+/g,' ').trim();break}}
  if(r.titulo&&r.titulo===r.titulo.toUpperCase())r.titulo=r.titulo.toLowerCase().split(/\s+/).map((w,i)=>(i&&IMP_MIN.has(w))?w:w.length<=2?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
  if(!r.titulo)r.avisos.push('nome do negócio não encontrado');
  if(!r.alunos.length)r.avisos.push('integrantes não encontrados');
@@ -1001,8 +1003,8 @@ function impExtrair(paginas,arquivo){
 function impHTML(){return `<details class="card cfgc imp" ${V.imp?'open':''}><summary><h3>Importar trabalhos dos arquivos (PDF ou ZIP)</h3></summary>
  <p class="meta" style="margin:0">Envie os PDFs dos trabalhos, ou um arquivo ZIP com vários PDFs. A plataforma lê a capa e a folha de rosto e preenche o nome do negócio, a turma e os integrantes. Confira na lista antes de cadastrar.</p>
  <div class="fgrid"><div><label for="im_mod">Modalidade</label><select id="im_mod">${['POS','EMIEP'].filter(m=>MODS_C().includes(m)).map(m=>`<option value="${m}">${MOD[m]}</option>`).join('')}</select></div>
- <div><label for="im_data">Data da apresentação</label><input id="im_data" type="date" value="${hoje()}"></div></div>
- <div class="fgrid"><div><label for="im_curso">Curso</label><input id="im_curso" value="Técnico em Administração"></div><div><label for="im_sala">Local e horário (opcional)</label><input id="im_sala"></div></div>
+ <div><label for="im_data">Data da apresentação <span class="meta">(sugerida para todos; ajuste em cada trabalho ou deixe em branco)</span></label><input id="im_data" type="date" value="${hoje()}"></div></div>
+ <div class="fgrid"><div><label for="im_curso">Curso</label><input id="im_curso" value="Técnico em Administração"></div><div><label for="im_sala">Local e horário <span class="meta">(opcional, sugerido para todos)</span></label><input id="im_sala"></div></div>
  <div><label>Professores da banca para todos os trabalhos importados <span class="meta">(opcional: pode cadastrar agora e vincular a banca depois)</span></label><div class="chks" id="im_chks"></div></div>
  <div><label for="im_arq">Arquivos</label><input id="im_arq" type="file" accept=".pdf,.zip,application/pdf,application/zip" multiple></div>
  <div class="acts"><button class="pri" id="im_ler">Ler arquivos</button></div>
@@ -1018,21 +1020,28 @@ function impLigar(el){
  const desenha=()=>{if(!V.imp){res.innerHTML='';return}
   const n=V.imp.filter(x=>x.inc).length;
   res.innerHTML=`<h3 class="sect">Confira os dados lidos (${V.imp.length} arquivo${V.imp.length>1?'s':''})</h3>
+  <div class="imall"><div><label for="im_dall">Mesma data para todos</label><input id="im_dall" type="date" value="${esc(V.impCfg?.im_data||'')}"></div><button id="im_aplica">Aplicar a todos</button><button id="im_limpa">Todos sem data</button></div>
+  <p class="meta" style="margin:-4px 0 10px">Cada trabalho pode ter a sua data. Deixe em branco para definir depois, em “Editar”, na lista de trabalhos.</p>
   ${V.imp.map((x,i)=>`<div class="imr ${x.inc?'':'off'}"><label class="imc"><input type="checkbox" data-ii="${i}" ${x.inc?'checked':''}> Cadastrar</label><div class="meta">${esc(x.arquivo)}</div>
    ${x.avisos.length?`<div class="erro" style="margin:0">⚠ ${esc(x.avisos.join('; '))}</div>`:''}
    <div class="fgrid"><div><label>Nome do negócio</label><input data-if="titulo" data-i="${i}" value="${esc(x.titulo)}"></div><div><label>Turma</label><input data-if="turma" data-i="${i}" value="${esc(x.turma)}"></div></div>
+   <div class="fgrid"><div><label>Data da apresentação ${x.data?'':'<span class="st atr">· definir depois</span>'}</label><input type="date" data-if="data" data-i="${i}" value="${esc(x.data||'')}"></div><div><label>Local e horário <span class="meta">(opcional)</span></label><input data-if="sala" data-i="${i}" value="${esc(x.sala||'')}"></div></div>
    <div><label>Integrantes (um por linha)</label><textarea rows="${Math.max(2,x.alunos.length)}" data-if="alunos" data-i="${i}">${esc(x.alunos.join('\n'))}</textarea></div></div>`).join('')}
   <div class="acts"><button id="im_canc">Descartar</button><button class="pri" id="im_salvar" ${n?'':'disabled'}>Cadastrar ${n} trabalho${n!==1?'s':''}</button></div>`;
   res.querySelectorAll('[data-ii]').forEach(c=>c.onchange=()=>{V.imp[+c.dataset.ii].inc=c.checked;desenha()});
-  res.querySelectorAll('[data-if]').forEach(c=>c.oninput=()=>{const x=V.imp[+c.dataset.i];x[c.dataset.if]=c.dataset.if==='alunos'?c.value.split('\n').map(s=>s.trim()).filter(Boolean):c.value});
+  res.querySelectorAll('[data-if]').forEach(c=>c.oninput=()=>{const x=V.imp[+c.dataset.i];x[c.dataset.if]=c.dataset.if==='alunos'?c.value.split('\n').map(s=>s.trim()).filter(Boolean):c.value;if(c.dataset.if==='data'){const lb=c.parentElement.querySelector('label');lb.innerHTML='Data da apresentação '+(c.value?'':'<span class="st atr">· definir depois</span>')}});
+  const sy=()=>{const y=window.scrollY;desenha();window.scrollTo(0,y)};
+  document.getElementById('im_aplica').onclick=()=>{const d=document.getElementById('im_dall').value;V.imp.forEach(x=>x.data=d);V.impCfg.im_data=d;sy();toast(d?'Data aplicada a todos':'Todos ficaram sem data')};
+  document.getElementById('im_limpa').onclick=()=>{V.imp.forEach(x=>x.data='');sy();toast('Todos ficaram sem data')};
   document.getElementById('im_canc').onclick=()=>{V.imp=null;V.impCfg=null;render()};
   document.getElementById('im_salvar').onclick=()=>{
    const c=cfg(),sel=V.imp.filter(x=>x.inc);
    const falta=sel.filter(x=>!String(x.titulo).trim()||!x.alunos.length);
    if(falta.length)return dlg(`<h3>Faltam dados</h3><p>Preencha o nome do negócio e os integrantes de: ${falta.map(x=>esc(x.arquivo)).join(', ')}.</p>`,[{t:'Ok',c:'pri'}]);
-   const grava=()=>{sel.forEach(x=>{const o={id:FS.novoId?.()||uid(),mod:c.mod,data:c.im_data,titulo:String(x.titulo).trim(),curso:c.im_curso+(c.mod==='POS'&&!/p[óo]s/i.test(c.im_curso)?' Pós-Médio':''),turma:String(x.turma).trim(),sala:c.im_sala,integrantes:x.alunos,aval:c.aval};S.trabalhos.push(o);FS.setTrab(o)});
-   save();V.imp=null;V.impCfg=null;toast(`${sel.length} trabalho(s) cadastrado(s)`+(c.aval.length?'':' sem banca'));render()};
-   if(!c.aval.length)return dlg(`<h3>Cadastrar sem banca?</h3><p>Nenhum professor da banca foi marcado. Os ${sel.length} trabalho(s) ficam cadastrados e você vincula a banca de cada um depois, tocando em “Editar” na lista de trabalhos.</p>`,[{t:'Voltar e escolher'},{t:'Cadastrar e vincular depois',c:'pri',f:grava}]);
+   const grava=()=>{sel.forEach(x=>{const o={id:FS.novoId?.()||uid(),mod:c.mod,data:x.data||'',titulo:String(x.titulo).trim(),curso:c.im_curso+(c.mod==='POS'&&!/p[óo]s/i.test(c.im_curso)?' Pós-Médio':''),turma:String(x.turma).trim(),sala:String(x.sala||'').trim(),integrantes:x.alunos,aval:c.aval};S.trabalhos.push(o);FS.setTrab(o)});
+   save();V.imp=null;V.impCfg=null;toast(`${sel.length} trabalho(s) cadastrado(s)`);render()};
+   const nd=sel.filter(x=>!x.data).length,pend=[...(c.aval.length?[]:[`os ${sel.length} trabalho(s) ficam <b>sem banca</b>`]),...(nd?[`<b>${nd} trabalho(s) sem data</b> de apresentação`]:[])];
+   if(pend.length)return dlg(`<h3>Completar depois?</h3><p>Ao cadastrar agora, ${pend.join(' e ')}. Você completa depois tocando em “Editar” na lista de trabalhos.</p>`,[{t:'Voltar e ajustar'},{t:'Cadastrar e completar depois',c:'pri',f:grava}]);
    grava()};
  };
  desenha();
@@ -1060,7 +1069,7 @@ function impLigar(el){
      out.push({...r,inc:!dup})}
     catch(err){console.error(err);out.push({titulo:'',alunos:[],turma:'',arquivo:lista[i].nome,avisos:['não foi possível ler este PDF'],inc:false})}
    }
-   V.imp=out;V.impCfg=cfg();desenha();res.scrollIntoView({block:'start'});
+   V.impCfg=cfg();out.forEach(x=>{x.data=V.impCfg.im_data;x.sala=V.impCfg.im_sala});V.imp=out;desenha();res.scrollIntoView({block:'start'});
   }catch(err){console.error(err);dlg('<h3>Não foi possível ler os arquivos</h3><p>Verifique a conexão com a internet e tente de novo.</p>',[{t:'Ok',c:'pri'}])}
   finally{b.disabled=false;b.textContent=t0}
  };
