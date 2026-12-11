@@ -243,7 +243,7 @@ const FS={
  unlink:(mat,old)=>{const b=writeBatch(db);b.update(doc(db,'professores',mat),{uid:null,email:null});if(old)b.delete(doc(db,'vinculos',old));return b.commit().catch(FS.erro)},
  setMat:o=>{const{id,...r}=o;return setDoc(doc(db,'materiais',id),r).catch(FS.erro)},
  delMat:m=>deleteDoc(doc(db,'materiais',m.id)).catch(FS.erro),
- setCert:c=>setDoc(doc(db,'config','certificado'),c).catch(FS.erro),
+ setCert:(m,c)=>setDoc(doc(db,'config','certificado_'+m),c).catch(FS.erro),
  async lotes(ops){try{for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}}catch(e){FS.erro(e)}},
  zerar:(tids,avIds)=>FS.lotes([...tids.map(id=>b=>b.delete(doc(db,'trabalhos',id))),...avIds.map(id=>b=>b.delete(doc(db,'avaliacoes',id)))]),
  restaurar:(ts,avs)=>FS.lotes([...ts.map(t=>{const{id,...r}=t;return b=>b.set(doc(db,'trabalhos',id),{mod:r.mod,data:r.data||'',titulo:r.titulo||'',curso:r.curso||'',turma:r.turma||'',sala:r.sala||'',integrantes:r.integrantes||[],aval:r.aval||[]})}),
@@ -256,7 +256,7 @@ function ouvir(){
  const falha=e=>{console.error(e);pronto=true;render();FS.erro(e)};
  if(coord){
   unsubs.push(onSnapshot(collection(db,'professores'),s=>{S.users=s.docs.map(d=>({mat:d.id,...d.data()}));if(!me()||me().uid!==fbUser.uid)return desvinculado();tk('p')},falha));
-  unsubs.push(onSnapshot(doc(db,'config','certificado'),s=>{S.cert=s.exists()?s.data():null;tk('c')},falha));
+  unsubs.push(onSnapshot(collection(db,'config'),s=>{const C={};s.docs.forEach(d=>{if(d.id==='certificado')C.base=d.data();else if(d.id.startsWith('certificado_'))C[d.id.slice(12)]=d.data()});S.cert=C;tk('c')},falha));
   unsubs.push(onSnapshot(collection(db,'materiais'),s=>{S.materiais=s.docs.map(d=>({id:d.id,...d.data()}));tk('m')},falha));
   unsubs.push(onSnapshot(collection(db,'trabalhos'),s=>{S.trabalhos=s.docs.map(d=>({id:d.id,...d.data()}));tk('t')},falha));
   unsubs.push(onSnapshot(collection(db,'avaliacoes'),s=>{S.aval={};s.docs.forEach(d=>{const x=d.data();S.aval[x.tid+'|'+x.mat]=avIn(x)});tk('a')},falha));
@@ -477,7 +477,7 @@ function trabalhos(){
  <div><label>Professores da banca <span class="meta">(só aparecem os habilitados para a modalidade; pode vincular depois)</span></label><div class="chks" id="chks"></div></div>
  <div class="acts">${e?'<button id="canc">Cancelar</button>':''}<button class="pri" id="salv">Salvar trabalho</button></div></section>
  <section class="card"><h3>Professores avaliadores</h3><div class="scroll"><table class="stack lst"><thead><tr><th>Nome</th><th>Matrícula</th><th>Conta Google vinculada</th><th>Avalia</th><th>Perfil</th><th></th></tr></thead><tbody>
- ${S.users.map(u=>`<tr><td>${esc(u.nome)}</td><td>${esc(u.mat)}</td><td>${u.email?esc(u.email):'<span class="st ras">Aguardando 1º acesso</span>'}</td><td>${modsDe(u).map(m=>`<span class="tag ${m==='POS'?'pos':''}">${MOD[m]}</span>`).join(' ')}</td><td>${u.papel==='coord'?'Coordenação do PI':'Avaliador'}</td><td><button data-eu="${esc(u.mat)}">Editar</button> ${u.mat===S.sessao?'':`${u.email?`<button data-dv="${esc(u.mat)}">Desvincular conta</button> `:''}<button data-du="${esc(u.mat)}">Remover</button>`}</td></tr>`).join('')}</tbody></table></div>
+ ${S.users.map(u=>`<tr><td>${esc(u.nome)}</td><td>${esc(u.mat)}</td><td>${u.email?esc(u.email):'<span class="st ras">Aguardando primeiro acesso</span>'}</td><td>${modsDe(u).map(m=>`<span class="tag ${m==='POS'?'pos':''}">${MOD[m]}</span>`).join(' ')}</td><td>${u.papel==='coord'?'Coordenação do PI':'Avaliador'}</td><td><button data-eu="${esc(u.mat)}">Editar</button> ${u.mat===S.sessao?'':`${u.email?`<button data-dv="${esc(u.mat)}">Desvincular conta</button> `:''}<button data-du="${esc(u.mat)}">Remover</button>`}</td></tr>`).join('')}</tbody></table></div>
  <p class="meta">O professor entra com qualquer conta Google. No primeiro acesso informa a matrícula, e essa conta fica vinculada a ela. Use “Desvincular conta” se ele precisar trocar de conta.</p>
  <h3 style="margin-top:8px" id="uft">${eu?'Editar professor':'Cadastrar professor'}</h3>
  <div class="fgrid"><div><label for="un">Nome</label><input id="un" value="${esc(eu?.nome||'')}"></div><div><label for="ue">Matrícula</label><input id="ue" inputmode="numeric" autocomplete="off" value="${esc(eu?.mat||'')}" ${eu?'readonly':''}></div>
@@ -562,6 +562,7 @@ async function baixarExcel(btn){
  try{
   await carregar('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
   const c=certCfg(),filtro=rotuloFiltro();
+  const minDe=t=>certCfg(t.mod).min;
   const wb=new ExcelJS.Workbook();wb.creator='Banca Avaliadora PI – CEDUP Hermann Hering';wb.created=new Date();
   const NAVY='FF1B2A6B',SOFT='FFEEF1F9',RED='FFC8202A',GRN='FF22743A',AMB='FF9A5B00';
   const borda={top:{style:'thin',color:{argb:'FFC8CDDC'}},left:{style:'thin',color:{argb:'FFC8CDDC'}},bottom:{style:'thin',color:{argb:'FFC8CDDC'}},right:{style:'thin',color:{argb:'FFC8CDDC'}}};
@@ -572,7 +573,7 @@ async function baixarExcel(btn){
    ws.getCell(1,2).value='ESTADO DE SANTA CATARINA · SECRETARIA DE ESTADO DA EDUCAÇÃO';
    ws.getCell(2,2).value='CEDUP – CENTRO DE EDUCAÇÃO PROFISSIONAL HERMANN HERING';
    ws.getCell(3,2).value=titulo;
-   ws.getCell(4,1).value=`Modalidade: ${filtro}   ·   Média mínima para aprovação: ${c.min.toLocaleString('pt-BR',{minimumFractionDigits:1})}   ·   Emitido em ${new Date().toLocaleString('pt-BR')} por ${me().nome}`;
+   ws.getCell(4,1).value=`Modalidade: ${filtro}   ·   Média mínima para aprovação: ${[...new Set(MODS_C().filter(m=>V.rf==='todas'||m===V.rf).map(m=>MOD[m]+' '+certCfg(m).min.toLocaleString('pt-BR',{minimumFractionDigits:1})))].join(' / ')}   ·   Emitido em ${new Date().toLocaleString('pt-BR')} por ${me().nome}`;
    [1,2].forEach(r=>{const x=ws.getCell(r,2);x.font={bold:true,size:10};x.alignment={horizontal:'center',vertical:'middle'}});
    const tt=ws.getCell(3,2);tt.font={bold:true,size:14,color:{argb:NAVY}};tt.alignment={horizontal:'center',vertical:'middle'};
    const sb=ws.getCell(4,1);sb.font={italic:true,size:9,color:{argb:'FF5A6180'}};sb.alignment={horizontal:'center'};
@@ -587,7 +588,7 @@ async function baixarExcel(btn){
    ws.autoFilter={from:{row:linha,column:1},to:{row:linha+Math.max(rows.length,1),column:heads.length}};
    ws.views=[{state:'frozen',ySplit:linha,xSplit:1}];
   };
-  const situ=(t,m,r)=>r.env.length<t.aval.length?'Aguardando banca':m==null?'Sem notas':m>=c.min-1e-9?'Aprovado':'Abaixo da média';
+  const situ=(t,m,r)=>r.env.length<t.aval.length?'Aguardando banca':m==null?'Sem notas':m>=minDe(t)-1e-9?'Aprovado':'Abaixo da média';
   const corSit=(cl,v)=>{cl.font={bold:true,color:{argb:v==='Aprovado'?GRN:v==='Abaixo da média'?RED:AMB}};cl.alignment={horizontal:'center',vertical:'middle'}};
   const num=(cl)=>{cl.numFmt='0.00';cl.alignment={horizontal:'right',vertical:'middle'}};
   // Aba 1 – Resultados por aluno
@@ -596,10 +597,10 @@ async function baixarExcel(btn){
   const w1=wb.addWorksheet('Resultados',{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
   w1.columns=[40,12,30,12,12,30,10,10,9,9,11,17].map(width=>({width}));
   cab(w1,12,'Resultado consolidado da banca – Projeto Interdisciplinar');
-  tabela(w1,6,['Trabalho','Modalidade','Curso','Turma','Data','Integrante','Fichas enviadas','Fichas previstas','N1 escrita','N2 oral','Média final','Situação'],R,(cl,i,v)=>{
+  tabela(w1,6,['Trabalho','Modalidade','Curso','Turma','Data','Integrante','Fichas enviadas','Fichas previstas','N1 escrita','N2 oral','Média final','Situação'],R,(cl,i,v,r)=>{
    if(i===4){cl.numFmt='dd/mm/yyyy';cl.alignment={horizontal:'center',vertical:'middle'}}
    if(i===6||i===7)cl.alignment={horizontal:'center',vertical:'middle'};
-   if(i>=8&&i<=10){num(cl);if(i===10&&v!=null)cl.font={bold:true,color:{argb:v>=c.min-1e-9?NAVY:RED}}}
+   if(i>=8&&i<=10){num(cl);if(i===10&&v!=null)cl.font={bold:true,color:{argb:r[11]!=='Abaixo da média'?NAVY:RED}}}
    if(i===11)corSit(cl,v)});
   // Aba 2 – Notas por avaliador
   const A2=[];ts.forEach(t=>t.aval.forEach(e=>{const a=A(t.id,e),st=!a?'Pendente':a.st==='enviada'?'Enviada':'Rascunho';
@@ -766,17 +767,18 @@ async function salvarPDF(doc,nome){
 
 /* ---------- CERTIFICADOS (coord) ---------- */
 const CERT0={min:6,cidade:'Blumenau',coord:'',nota:true,banca:false};
-const certCfg=()=>({...CERT0,...(S.cert||{})});
+const modAtual=()=>MODS_C().includes(V.rf)?V.rf:MODS_C()[0];
+const certCfg=(m=modAtual())=>{const C=S.cert||{},base=('min' in C||'coord' in C)?C:(C.base||{});return{...CERT0,...base,...(C[m]||{})}};
 function aprovacao(t){
- const r=calc(t),c=certCfg(),completo=t.aval.length>0&&r.env.length===t.aval.length;
+ const r=calc(t),c=certCfg(t.mod),completo=t.aval.length>0&&r.env.length===t.aval.length;
  const alunos=t.integrantes.map((n,j)=>{const m=t.mod==='EMIEP'?r.alunos[j].m:r.final;return{n,j,m,ok:completo&&m!=null&&m>=c.min-1e-9}});
  return{completo,env:r.env.length,alunos};
 }
 function certificados(){
- const el=document.getElementById('tela'),c=certCfg(),ts=resLista();
+ const el=document.getElementById('tela'),ts=resLista(),mc=modAtual(),c=certCfg(mc);
  el.innerHTML=`<div class="bar"><h2>Certificados de conclusão <span class="meta" style="font:400 16px 'Source Sans 3',sans-serif">(opcional)</span></h2>
  ${(resLista(),MODS_C().length>1)?`<div class="seg mtabs rtabs" role="tablist">${['EMIEP','POS'].map(k=>`<button role="tab" data-rf="${k}" class="${V.rf===k?'on':''}">${MOD[k]} <span class="ct">${S.trabalhos.filter(t=>t.mod===k).length}</span></button>`).join('')}</div>`:''}</div>
- <details class="card cfgc" ${c.coord?'':'open'}><summary><h3>Configuração do certificado</h3></summary>
+ <details class="card cfgc" ${c.coord?'':'open'}><summary><h3>Configuração do certificado – ${MOD[mc]}</h3></summary>
  <div class="fgrid"><div><label for="cmin">Média mínima para aprovação</label><input id="cmin" type="number" inputmode="decimal" step="0.1" min="0" max="10" value="${esc(c.min)}"></div>
  <div><label for="ccid">Cidade</label><input id="ccid" value="${esc(c.cidade)}"></div></div>
  <div><label for="ccoo">Nome do(a) coordenador(a) do Projeto Interdisciplinar</label><input id="ccoo" value="${esc(c.coord)}"></div>
@@ -804,8 +806,8 @@ function certificados(){
  el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{V.rf=b.dataset.rf;render()});
  document.getElementById('csav').onclick=()=>{const g=id=>document.getElementById(id),mn=num(g('cmin').value);
   if(mn==null||mn<0||mn>10)return dlg('<h3>Média inválida</h3><p>Informe um valor entre 0 e 10.</p>',[{t:'Ok',c:'pri'}]);
-  S.cert={min:mn,cidade:g('ccid').value.trim(),coord:g('ccoo').value.trim(),nota:g('cnot').checked,banca:g('cban').checked};
-  FS.setCert(S.cert);save();toast('Configuração salva');render()};
+  const C=S.cert||{},novo=('min' in C||'coord' in C)?{base:C}:{...C};novo[mc]={min:mn,cidade:g('ccid').value.trim(),coord:g('ccoo').value.trim(),nota:g('cnot').checked,banca:g('cban').checked};
+  S.cert=novo;FS.setCert(mc,novo[mc]);save();toast('Configuração salva para '+MOD[mc]);render()};
  document.getElementById('cmod').onclick=e=>gerarCert([{t:{id:'MODELO',curso:'',titulo:'',data:'',mod:'',aval:[]},a:{n:'',m:null,modelo:true},n:0}],e.currentTarget);
  document.getElementById('call').onclick=()=>el.querySelectorAll('[data-c]:not(:disabled)').forEach(i=>i.checked=true);
  const sel=lst=>lst.map(v=>{const[tid,j]=v.split('|'),t=S.trabalhos.find(x=>x.id===tid),a=aprovacao(t).alunos[+j];return{t,a,n:+j}}).filter(x=>x.a&&x.a.ok);
@@ -814,15 +816,16 @@ function certificados(){
  el.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{const t=S.trabalhos.find(x=>x.id===b.dataset.ct);gerarCert(sel(t.integrantes.map((_,j)=>t.id+'|'+j)),b,t)});
 }
 async function gerarCert(lista,btn,unico){
- const c=certCfg();
  const MOD_=lista.length===1&&lista[0].a.modelo;
- if(!MOD_&&!c.coord)return dlg('<h3>Falta configurar</h3><p>Informe o nome do(a) coordenador(a) do Projeto Interdisciplinar em “Configuração do certificado” e salve.</p>',[{t:'Ok',c:'pri'}]);
+const semCoord=[...new Set(lista.map(x=>x.t.mod))].filter(m=>!certCfg(m).coord);
+ if(!MOD_&&semCoord.length)return dlg('<h3>Falta configurar</h3><p>Informe o nome do(a) coordenador(a) do Projeto Interdisciplinar em “Configuração do certificado” e salve.</p>',[{t:'Ok',c:'pri'}]);
  const t0=btn.textContent;btn.disabled=true;btn.textContent='Gerando…';
  try{
   await carregar('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4',orientation:'landscape'}),W=297,H=210,NAVY=[27,42,107],RED=[200,32,42];
   const ext=s=>{const d=s?new Date(s+'T12:00:00'):new Date();return d.toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'})};
   lista.forEach(({t,a,n},i)=>{
+   const c=certCfg(t.mod||modAtual());
    if(i)doc.addPage();
    doc.setDrawColor(...NAVY);doc.setLineWidth(1.6);doc.rect(8,8,W-16,H-16);doc.setLineWidth(.4);doc.rect(11,11,W-22,H-22);
    doc.setDrawColor(...RED);doc.setLineWidth(.8);doc.line(W/2-40,62,W/2+40,62);
@@ -867,7 +870,7 @@ const VIDEOS_COORD=[
  {f:'06-cadastrar-professores',t:'Como cadastrar os professores avaliadores',d:'1:08'},
  {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'1:58'},
  {f:'08-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:20'},
- {f:'09-certificados',t:'Como emitir os certificados de conclusão',d:'1:06'},
+ {f:'09-certificados',t:'Como emitir os certificados de conclusão',d:'1:10'},
  {f:'10-enviar-tutoriais',t:'Como enviar os tutoriais aos professores',d:'0:57'},
  {f:'11-backup-ano-letivo',t:'Como fazer o backup e encerrar o ano letivo',d:'0:55'}
 ];

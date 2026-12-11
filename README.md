@@ -110,10 +110,18 @@ No Firestore, aba **Dados** → **Iniciar coleção**:
 - O professor entra com **qualquer conta Google**.
 - No **primeiro acesso** digita a matrícula: a conta fica **vinculada** a ela.
 - Nos próximos acessos, basta escolher a mesma conta.
-- Para trocar de conta: coordenação → **Desvincular conta**.
+- Para trocar de conta: coordenação do PI → **Desvincular conta**.
 - Cada professor vê somente os trabalhos da sua banca e das modalidades liberadas.
-- Ficha enviada fica bloqueada; só a coordenação reabre (Resultados › Fichas da banca).
-- **Certificados:** a coordenação gera, em PDF, o certificado de conclusão dos alunos aprovados (média mínima configurável), depois que toda a banca enviou as fichas.
+- Ficha enviada fica bloqueada; só a coordenação do PI reabre (Resultados › Fichas da banca).
+
+## Funcionalidades (perfil Coordenação do PI)
+- **Coordenação por modalidade:** o coordenador do PI vê e gerencia só as modalidades marcadas no seu cadastro (EMIEP, Pós-Médio ou as duas).
+- **Trabalhos e banca:** cadastro manual ou **importação de PDFs/ZIP** (lê nome do negócio, turma e integrantes da capa e folha de rosto); banca opcional, vinculada depois em "Editar"; lista em abas por modalidade, ordenada por data, com busca.
+- **Resultados:** abas EMIEP | Pós-Médio, trabalhos agrupados por data; **Relatório da banca – com notas (PDF)**, **Parecer para as equipes – sem notas (PDF)** (recomendações + considerações) e **Baixar Excel (.xlsx)**.
+- **Ficha do avaliador:** notas por critério, cronômetro (EMIEP), **Recomendações** para marcar (opcional), **Considerações para a equipe** e **Observações internas** (opcionais).
+- **Certificados (opcional):** configuração separada por modalidade (média mínima, cidade, coordenador do PI que assina); modelo com lacunas.
+- **Tutoriais e Ajuda:** guia do avaliador (PDF/WhatsApp), 13 vídeos narrados (pasta `tutoriais/`).
+- **Backup:** baixar backup completo (.json) e Excel; **encerrar o ano letivo** (apaga trabalhos e fichas da modalidade, mantém professores e configurações); restaurar backup.
 
 ## Problemas comuns
 | Mensagem | Solução |
@@ -122,6 +130,7 @@ No Firestore, aba **Dados** → **Iniciar coleção**:
 | "Este endereço ainda não foi autorizado" | Adicionar o domínio (passo 11) |
 | "Matrícula não encontrada" | Conferir o ID do documento em `professores` (sem espaços) |
 | "Sem permissão" ao vincular o coordenador | `uid` e `email` precisam ser do **tipo null** (passo 5); regras publicadas (passo 4) |
+| "Sem permissão" ao salvar a configuração do certificado | Publicar as regras atuais do `firestore.rules` (bloco `config`) |
 | Login não abre no celular | Permitir pop-ups ou tentar de novo (a plataforma usa redirecionamento automaticamente) |
 
 ## Atualizações
