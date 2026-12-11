@@ -224,7 +224,7 @@ const avOut=(t,mat,a)=>{const o={tid:t.id,mat,mod:t.mod,st:a.st,obs:a.obs||'',co
  if(t.mod==='EMIEP'){o.notas=Object.fromEntries(a.notas.map((n,i)=>[String(i),n]));o.tempo=a.tempo||0}else{o.n1=a.n1;o.n2=a.n2}return o};
 let tmrAval=null;
 const FS={
- erro(e){console.error(e);const c=e&&e.code||'';dlg(`<h3>Não foi possível salvar</h3><p>${c.includes('permission')?'Sem permissão para esta ação. Confira com a coordenação se você está na banca e habilitado para a modalidade.':'Verifique a conexão com a internet e tente de novo.'}</p><p class="meta">${esc(c||e.message||'')}</p>`,[{t:'Ok',c:'pri'}])},
+ erro(e){console.error(e);const c=e&&e.code||'';dlg(`<h3>Não foi possível salvar</h3><p>${c.includes('permission')?'Sem permissão para esta ação. Confira com a coordenação do Projeto Interdisciplinar se você está na banca e habilitado para a modalidade.':'Verifique a conexão com a internet e tente de novo.'}</p><p class="meta">${esc(c||e.message||'')}</p>`,[{t:'Ok',c:'pri'}])},
  novoId:()=>doc(collection(db,'trabalhos')).id,
  aval(t,mat,a,now){const ref=doc(db,'avaliacoes',t.id+'_'+mat);
   const go=()=>setDoc(ref,avOut(t,mat,a)).then(()=>{const s=document.getElementById('sv');if(s&&a.st!=='enviada')s.textContent='Rascunho salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});
@@ -260,7 +260,7 @@ function ouvir(){
   unsubs.push(onSnapshot(query(collection(db,'avaliacoes'),where('mat','==',mat)),s=>{S.aval={};s.docs.forEach(d=>{const x=d.data();S.aval[x.tid+'|'+x.mat]=avIn(x)});tk('a')},falha));
  }
 }
-function desvinculado(){unsubs.forEach(f=>f());unsubs=[];signOut(auth);dlg('<h3>Acesso encerrado</h3><p>Esta conta Google não está mais vinculada a uma matrícula ativa. Entre de novo e informe sua matrícula, ou procure a coordenação.</p>',[{t:'Ok',c:'pri'}])}
+function desvinculado(){unsubs.forEach(f=>f());unsubs=[];signOut(auth);dlg('<h3>Acesso encerrado</h3><p>Esta conta Google não está mais vinculada a uma matrícula ativa. Entre de novo e informe sua matrícula, ou procure a coordenação do Projeto Interdisciplinar.</p>',[{t:'Ok',c:'pri'}])}
 async function iniciarSessao(user){
  const v=await getDoc(doc(db,'vinculos',user.uid));
  if(v.exists()){const m=v.data().mat,p=await getDoc(doc(db,'professores',m));
@@ -285,8 +285,8 @@ async function vincular(m,er,btn){
  if(!/^[A-Za-z0-9._-]+$/.test(m))return er.textContent='Matrícula inválida.';
  btn.disabled=true;er.textContent='';
  try{const p=await getDoc(doc(db,'professores',m));
-  if(!p.exists())return er.textContent='Matrícula não encontrada. Procure a coordenação para ser cadastrado como avaliador.';
-  if(p.data().uid)return er.textContent='Esta matrícula já está vinculada a outra conta Google. Entre com a conta usada no primeiro acesso ou peça à coordenação para desvincular.';
+  if(!p.exists())return er.textContent='Matrícula não encontrada. Procure a coordenação do Projeto Interdisciplinar para ser cadastrado como avaliador.';
+  if(p.data().uid)return er.textContent='Esta matrícula já está vinculada a outra conta Google. Entre com a conta usada no primeiro acesso ou peça à coordenação do Projeto Interdisciplinar para desvincular.';
   const b=writeBatch(db);b.update(doc(db,'professores',m),{uid:fbUser.uid,email:fbUser.email||''});b.set(doc(db,'vinculos',fbUser.uid),{mat:m});await b.commit();
   toast('Conta vinculada à matrícula '+m);pronto=false;render();await iniciarSessao(fbUser);
  }catch(e){er.textContent='Não foi possível vincular ('+(e.code||'erro')+'). Tente de novo.'}finally{btn.disabled=false}}
@@ -309,7 +309,7 @@ function render(){
  if(!CFG_OK)return semConfig();if(fbUser&&!pronto)return carregando();if(!fbUser)return login();if(!me())return login(true);
  const u=me(),tabs=[['lista','Minhas avaliações'],...(isC()?[['trabalhos','Trabalhos e banca'],['resultados','Resultados'],['certificados','Certificados'],['tutoriais','Tutoriais']]:[]),['ajuda','Ajuda']];
  app.innerHTML=`<header class="top"><div class="wrap"><img src="${LOGO_CEDUP}" alt="CEDUP Hermann Hering"><h1>Banca Avaliadora – Projeto Interdisciplinar<small>CEDUP Hermann Hering · EMIEP e Pós-Médio</small></h1>
- <div class="who"><div class="av">${esc(u.nome.replace(/^Prof(a)?\.\s*/,'').charAt(0))}</div><div>${esc(u.nome)}<br><small>${u.papel==='coord'?'Coordenação':'Avaliador(a)'}</small></div><button id="sair">Sair</button></div></div></header>
+ <div class="who"><div class="av">${esc(u.nome.replace(/^Prof(a)?\.\s*/,'').charAt(0))}</div><div>${esc(u.nome)}<br><small>${u.papel==='coord'?'Coordenação do PI':'Avaliador(a)'}</small></div><button id="sair">Sair</button></div></div></header>
  <nav class="tabs"><div class="wrap">${tabs.map(([k,t])=>`<button data-tab="${k}" class="${V.tela===k||(V.tela==='ficha'&&k==='lista')?'on':''}">${t}</button>`).join('')}</div></nav>
  <main class="wrap main" id="tela"></main>`;
  document.getElementById('sair').onclick=()=>{V={tela:'lista',filtro:'todas'};signOut(auth)};
@@ -323,7 +323,7 @@ function login(fa){
  <h2 id="lt">Banca Avaliadora do Projeto Interdisciplinar</h2><p class="sub">Acesso dos professores avaliadores das bancas do EMIEP e do <span style="white-space:nowrap">Pós-Médio</span>.</p>
  <button class="gbtn" id="g"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.4-.8-3-.8-4.8s.3-3.3.8-4.8l-7.8-6C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.4 0-11.7-4.1-13.6-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button>
  <div class="acc" id="acc" hidden></div>
- <p class="note">Entre com qualquer conta Google. No primeiro acesso, informe a matrícula cadastrada pela coordenação; nos próximos, basta escolher a mesma conta.</p></div></div>`;
+ <p class="note">Entre com qualquer conta Google. No primeiro acesso, informe a matrícula cadastrada pela coordenação do Projeto Interdisciplinar; nos próximos, basta escolher a mesma conta.</p></div></div>`;
  const lt=document.getElementById('lt'),fit=()=>{if(!lt.isConnected)return removeEventListener('resize',fit);let s=28;lt.style.fontSize=s+'px';while(lt.scrollWidth>lt.clientWidth&&s>11){s-=.5;lt.style.fontSize=s+'px'}};
  fit();addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);
  const acc=document.getElementById('acc'),g=document.getElementById('g');
@@ -395,7 +395,7 @@ function ficha(){
  <h3 class="sect">Recomendações <span class="meta" style="font:400 14px 'Source Sans 3',sans-serif">(opcional; marque as que se aplicam e elas saem no parecer da equipe)</span></h3>
  <div class="recs">${REC[t.mod].map((r,i)=>`${RECG[t.mod]?.[i]?`<p class="rg">${RECG[t.mod][i]}</p>`:''}<label><input type="checkbox" data-rec="${i}" ${(a.rec||[]).includes(r)?'checked':''} ${dis}><span>${r}</span></label>`).join('')}</div>
  <label for="cons" style="margin-top:14px">Considerações para a equipe <span class="meta">(opcional; vão no parecer entregue aos alunos, sem notas)</span></label><textarea id="cons" rows="5" placeholder="Pontos fortes e ajustes que a equipe deve fazer no trabalho" ${dis}>${esc(a.cons||'')}</textarea>
- <label for="obs" style="margin-top:12px">Observações internas <span class="meta">(opcional; só a coordenação vê)</span></label><textarea id="obs" rows="2" ${dis}>${esc(a.obs||'')}</textarea>
+ <label for="obs" style="margin-top:12px">Observações internas <span class="meta">(opcional; só a coordenação do PI vê)</span></label><textarea id="obs" rows="2" ${dis}>${esc(a.obs||'')}</textarea>
  <div class="acts sticky"><span class="sp" id="sv">${lock?'Enviada em '+new Date(a.em).toLocaleString('pt-BR'):'Salvo automaticamente como rascunho.'}</span>
  ${lock?(isC()?'<button id="reab">Reabrir ficha</button>':''):'<button class="pri" id="env">Enviar avaliação</button>'}</div></section>`;
  document.getElementById('volta').onclick=()=>{clearInterval(tick);V.tela='lista';render()};
@@ -438,7 +438,7 @@ function ficha(){
   const vals=t.mod==='EMIEP'?a.notas.flatMap(n=>n.map((v,i)=>[v,CRIT.EMIEP[i].m])):[...a.n1.map((v,i)=>[v,CRIT.N1[i].m]),...a.n2.map((v,i)=>[v,CRIT.N2[i].m])];
   const vazio=vals.filter(([v])=>v===''||v==null).length,fora=vals.filter(([v,m])=>v!==''&&v!=null&&(v<0||v>m)).length;
   if(vazio||fora)return dlg(`<h3>Ficha incompleta</h3><p>${vazio?vazio+' nota(s) sem preenchimento. ':''}${fora?fora+' nota(s) acima do peso do critério.':''}</p>${t.mod==='EMIEP'?'<p class="meta">Confira todos os integrantes nas abas.</p>':''}`,[{t:'Corrigir',c:'pri'}]);
-  dlg(`<h3>Enviar avaliação?</h3><p>Depois de enviada, a ficha fica bloqueada para edição. Só a coordenação pode reabri-la.</p>`,[{t:'Cancelar'},{t:'Enviar',c:'pri',f:()=>{clearInterval(tick);a.st='enviada';a.em=Date.now();persist(true).then(()=>{toast('Avaliação enviada');render()}).catch(err=>{a.st='rascunho';FS.erro(err)});if(!navigator.onLine){toast('Sem internet: a ficha será enviada quando a conexão voltar');render()}}}]);
+  dlg(`<h3>Enviar avaliação?</h3><p>Depois de enviada, a ficha fica bloqueada para edição. Só a coordenação do Projeto Interdisciplinar pode reabri-la.</p>`,[{t:'Cancelar'},{t:'Enviar',c:'pri',f:()=>{clearInterval(tick);a.st='enviada';a.em=Date.now();persist(true).then(()=>{toast('Avaliação enviada');render()}).catch(err=>{a.st='rascunho';FS.erro(err)});if(!navigator.onLine){toast('Sem internet: a ficha será enviada quando a conexão voltar');render()}}}]);
  };
  const re=document.getElementById('reab');
  if(re)re.onclick=()=>{a.st='rascunho';persist(true);render()};
@@ -462,11 +462,11 @@ function trabalhos(){
  <div><label>Professores da banca <span class="meta">(só aparecem os habilitados para a modalidade)</span></label><div class="chks" id="chks"></div></div>
  <div class="acts">${e?'<button id="canc">Cancelar</button>':''}<button class="pri" id="salv">Salvar trabalho</button></div></section>
  <section class="card"><h3>Professores avaliadores</h3><div class="scroll"><table class="stack lst"><thead><tr><th>Nome</th><th>Matrícula</th><th>Conta Google vinculada</th><th>Avalia</th><th>Perfil</th><th></th></tr></thead><tbody>
- ${S.users.map(u=>`<tr><td>${esc(u.nome)}</td><td>${esc(u.mat)}</td><td>${u.email?esc(u.email):'<span class="st ras">Aguardando 1º acesso</span>'}</td><td>${modsDe(u).map(m=>`<span class="tag ${m==='POS'?'pos':''}">${MOD[m]}</span>`).join(' ')}</td><td>${u.papel==='coord'?'Coordenação':'Avaliador'}</td><td><button data-eu="${esc(u.mat)}">Editar</button> ${u.mat===S.sessao?'':`${u.email?`<button data-dv="${esc(u.mat)}">Desvincular conta</button> `:''}<button data-du="${esc(u.mat)}">Remover</button>`}</td></tr>`).join('')}</tbody></table></div>
+ ${S.users.map(u=>`<tr><td>${esc(u.nome)}</td><td>${esc(u.mat)}</td><td>${u.email?esc(u.email):'<span class="st ras">Aguardando 1º acesso</span>'}</td><td>${modsDe(u).map(m=>`<span class="tag ${m==='POS'?'pos':''}">${MOD[m]}</span>`).join(' ')}</td><td>${u.papel==='coord'?'Coordenação do PI':'Avaliador'}</td><td><button data-eu="${esc(u.mat)}">Editar</button> ${u.mat===S.sessao?'':`${u.email?`<button data-dv="${esc(u.mat)}">Desvincular conta</button> `:''}<button data-du="${esc(u.mat)}">Remover</button>`}</td></tr>`).join('')}</tbody></table></div>
  <p class="meta">O professor entra com qualquer conta Google. No primeiro acesso informa a matrícula, e essa conta fica vinculada a ela. Use “Desvincular conta” se ele precisar trocar de conta.</p>
  <h3 style="margin-top:8px" id="uft">${eu?'Editar professor':'Cadastrar professor'}</h3>
  <div class="fgrid"><div><label for="un">Nome</label><input id="un" value="${esc(eu?.nome||'')}"></div><div><label for="ue">Matrícula</label><input id="ue" inputmode="numeric" autocomplete="off" value="${esc(eu?.mat||'')}" ${eu?'readonly':''}></div>
- <div><label for="up">Perfil</label><select id="up"><option value="aval">Avaliador</option><option value="coord" ${eu?.papel==='coord'?'selected':''}>Coordenação</option></select></div></div>
+ <div><label for="up">Perfil</label><select id="up"><option value="aval">Avaliador</option><option value="coord" ${eu?.papel==='coord'?'selected':''}>Coordenação do PI</option></select></div></div>
  <div><label>Modalidades que vai avaliar</label><div class="chks mods"><label><input type="checkbox" id="um1" value="EMIEP" ${!eu||modsDe(eu).includes('EMIEP')?'checked':''}>EMIEP</label><label><input type="checkbox" id="um2" value="POS" ${!eu||modsDe(eu).includes('POS')?'checked':''}>Pós-Médio</label></div></div>
  <div class="acts">${eu?'<button id="ucanc">Cancelar</button>':''}<button class="${eu?'pri':''}" id="uadd">${eu?'Salvar alterações':'Adicionar professor'}</button></div></section></div>`;
  const chk=()=>{const md=document.getElementById('fm').value,sel=new Set([...el.querySelectorAll('#chks input:checked')].map(i=>i.value));if(!chk.ok){(f.aval||[]).forEach(x=>sel.add(x));chk.ok=1}
@@ -669,11 +669,11 @@ function abrirPDF(blob){const u=URL.createObjectURL(blob);dlg(`<h3>PDF pronto</h
 
 /* ---------- TUTORIAIS (coord) ---------- */
 const TUT=[
- {t:'Primeiro acesso',p:['Abra o link da plataforma enviado pela coordenação. No celular, você pode usar “Adicionar à tela inicial” para abrir como um aplicativo.','Toque em “Entrar com Google”.','Escolha a conta Google que você vai usar sempre (pode ser Gmail, institucional ou outra).','Digite a sua matrícula e toque em “Confirmar matrícula”. Isso é feito uma única vez.','Nos próximos acessos, basta tocar em “Entrar com Google” e escolher a mesma conta.'],a:'A primeira conta usada fica vinculada à sua matrícula. Se precisar trocar de conta, peça à coordenação para desvincular.'},
- {t:'Encontrar os trabalhos da sua banca',p:['Na aba “Minhas avaliações” aparecem apenas os trabalhos em que você está na banca, e só da(s) modalidade(s) que a coordenação liberou para você (EMIEP, Pós-Médio ou as duas).','Se você avalia as duas modalidades, use os botões Todos, EMIEP ou Pós-Médio para filtrar.','Cada trabalho mostra a situação da sua ficha: Pendente, Rascunho ou Enviada.','Toque em “Avaliar” para abrir a ficha.']},
+ {t:'Primeiro acesso',p:['Abra o link da plataforma enviado pela coordenação do Projeto Interdisciplinar. No celular, você pode usar “Adicionar à tela inicial” para abrir como um aplicativo.','Toque em “Entrar com Google”.','Escolha a conta Google que você vai usar sempre (pode ser Gmail, institucional ou outra).','Digite a sua matrícula e toque em “Confirmar matrícula”. Isso é feito uma única vez.','Nos próximos acessos, basta tocar em “Entrar com Google” e escolher a mesma conta.'],a:'A primeira conta usada fica vinculada à sua matrícula. Se precisar trocar de conta, peça à coordenação do Projeto Interdisciplinar para desvincular.'},
+ {t:'Encontrar os trabalhos da sua banca',p:['Na aba “Minhas avaliações” aparecem apenas os trabalhos em que você está na banca, e só da(s) modalidade(s) que a coordenação do Projeto Interdisciplinar liberou para você (EMIEP, Pós-Médio ou as duas).','Se você avalia as duas modalidades, use os botões Todos, EMIEP ou Pós-Médio para filtrar.','Cada trabalho mostra a situação da sua ficha: Pendente, Rascunho ou Enviada.','Toque em “Avaliar” para abrir a ficha.']},
  {t:'Avaliar um trabalho do EMIEP (Plano de Negócios)',p:['No início da apresentação, toque em “Iniciar” no cronômetro; ao final, toque em “Pausar”.','Se o tempo ficar entre 13 e 17 minutos, toque em “Lançar 2,0 no tempo para toda a equipe”.','A nota é individual: toque no nome de cada integrante para avaliá-lo.','Em cada critério, toque na nota (0,0 / 0,5 / 1,0…) ou digite um valor com decimal no campo ao lado.','Use “Próximo” para passar ao integrante seguinte. Se as notas forem parecidas, use “Copiar estas notas para toda a equipe” e depois ajuste.','A nota final de cada integrante é somada automaticamente.'],a:'Critérios: tempo (2,0), recursos visuais (1,0), domínio do negócio (3,0), oralidade e postura (2,0), respostas à banca (2,0).'},
  {t:'Avaliar um trabalho do Pós-Médio',p:['A ficha tem duas partes: N1 – apresentação escrita e N2 – apresentação oral.','Toque na nota de cada critério ou digite o valor com decimal.','Na parte oral, toque em “Ver conceito” para ler o que avaliar em cada critério.','A média de cada parte e a média final (N1 + N2) / 2 são calculadas automaticamente.']},
- {t:'Enviar a avaliação',p:['Tudo o que você lança é salvo sozinho como rascunho; dá para sair e voltar depois.','Marque as “Recomendações” que se aplicam ao trabalho: elas saem no parecer entregue à equipe, sem notas.','Escreva as “Considerações para a equipe” (pontos fortes e ajustes): elas vão no parecer entregue aos alunos, sem notas. Use “Observações internas” para o que só a coordenação deve ver.','Toque em “Enviar avaliação”. A plataforma avisa se faltar alguma nota ou se alguma passar do peso do critério.','Depois de enviada, a ficha fica bloqueada. Para corrigir, peça à coordenação para reabrir.']}
+ {t:'Enviar a avaliação',p:['Tudo o que você lança é salvo sozinho como rascunho; dá para sair e voltar depois.','Marque as “Recomendações” que se aplicam ao trabalho: elas saem no parecer entregue à equipe, sem notas.','Escreva as “Considerações para a equipe” (pontos fortes e ajustes): elas vão no parecer entregue aos alunos, sem notas. Use “Observações internas” para o que só a coordenação do Projeto Interdisciplinar deve ver.','Toque em “Enviar avaliação”. A plataforma avisa se faltar alguma nota ou se alguma passar do peso do critério.','Depois de enviada, a ficha fica bloqueada. Para corrigir, peça à coordenação do Projeto Interdisciplinar para reabrir.']}
 ];
 function tutoriais(){
  const el=document.getElementById('tela'),M=S.materiais||[];
@@ -687,8 +687,8 @@ function tutoriais(){
  <p class="meta" style="max-width:70ch">Os professores também assistem pela aba <b>Ajuda</b> da plataforma. Copie os links para enviar por WhatsApp ou e-mail.</p>
  <div class="card">${LINKS_PROF().map((v,i)=>`<div class="fl"><span>${i?i+'. ':'<b>Comece por aqui:</b> '}${v.t} <span class="meta">(${v.d})</span></span><button data-vl="${i}">Copiar link</button></div>`).join('')}
  <div class="acts"><button class="pri" id="vall">Copiar todos os links</button></div></div>
- <h3 class="sect" style="margin-top:28px">Vídeos da coordenação</h3>
- <p class="meta" style="max-width:70ch">Como usar as funções da coordenação. Estes vídeos aparecem só para a coordenação.</p>
+ <h3 class="sect" style="margin-top:28px">Vídeos da coordenação do PI</h3>
+ <p class="meta" style="max-width:70ch">Como usar as funções da coordenação do Projeto Interdisciplinar. Estes vídeos aparecem só para quem tem esse perfil.</p>
  <div class="grid">${cardVid(VISAO.co,'',true)}${VIDEOS_COORD.map((v,i)=>cardVid(v,`${i+6}. `)).join('')}</div>
  <h3 class="sect" style="margin-top:28px">Materiais adicionais</h3>
  <p class="meta" style="max-width:70ch">Cadastre aqui os tutoriais que forem produzidos depois (vídeos, PDFs, apresentações), com o link do Google Drive, YouTube ou outro local, para copiar e enviar aos professores.</p>
@@ -838,20 +838,20 @@ async function gerarCert(lista,btn,unico){
 
 /* ---------- AJUDA (vídeos) ---------- */
 const VIDEOS=[
- {f:'01-primeiro-acesso',t:'Como fazer o primeiro acesso',d:'1:03'},
- {f:'02-encontrar-trabalhos',t:'Como encontrar os trabalhos da sua banca',d:'0:54'},
+ {f:'01-primeiro-acesso',t:'Como fazer o primeiro acesso',d:'1:06'},
+ {f:'02-encontrar-trabalhos',t:'Como encontrar os trabalhos da sua banca',d:'0:55'},
  {f:'03-avaliar-emiep',t:'Como avaliar um trabalho do EMIEP',d:'1:24'},
  {f:'04-avaliar-pos-medio',t:'Como avaliar um trabalho do Pós-Médio',d:'1:01'},
- {f:'05-enviar-avaliacao',t:'Como enviar a avaliação e pedir correção',d:'1:08'}
+ {f:'05-enviar-avaliacao',t:'Como enviar a avaliação e pedir correção',d:'1:13'}
 ];
 const VIDEOS_COORD=[
- {f:'06-cadastrar-professores',t:'Como cadastrar os professores avaliadores',d:'1:05'},
+ {f:'06-cadastrar-professores',t:'Como cadastrar os professores avaliadores',d:'1:08'},
  {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'0:58'},
- {f:'08-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:19'},
+ {f:'08-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:20'},
  {f:'09-certificados',t:'Como emitir os certificados de conclusão',d:'1:06'},
  {f:'10-enviar-tutoriais',t:'Como enviar os tutoriais aos professores',d:'0:57'}
 ];
-const VISAO={av:{f:'00-visao-geral-avaliador',t:'Visão geral do avaliador: da ficha aberta ao envio',d:'2:15'},co:{f:'00-visao-geral-coordenacao',t:'Visão geral da coordenação: do início ao fim',d:'2:03'}};
+const VISAO={av:{f:'00-visao-geral-avaliador',t:'Visão geral do avaliador: da ficha aberta ao envio',d:'2:20'},co:{f:'00-visao-geral-coordenacao',t:'Visão geral da coordenação do PI: do início ao fim',d:'2:08'}};
 const LINKS_PROF=()=>[VISAO.av,...VIDEOS];
 const cardVid=(v,rot,dest)=>`<article class="card vid${dest?' dest':''}">${dest?'<span class="tag pos">Comece por aqui</span>':''}<video controls playsinline preload="none" poster="tutoriais/${v.f}.jpg" src="tutoriais/${v.f}.mp4"></video><h3>${rot}${v.t}</h3><div class="meta">Duração: ${v.d}</div></article>`;
 const urlVideo=f=>new URL('tutoriais/'+f+'.mp4',location.href).href;
