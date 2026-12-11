@@ -210,7 +210,7 @@ let S={users:[],trabalhos:[],aval:{},materiais:[],sessao:null};
 let fbUser=null,pronto=false,unsubs=[];
 function save(){}
 const notasIn=x=>Array.isArray(x)?x:Object.keys(x||{}).sort((a,b)=>a-b).map(k=>x[k]);
-const avIn=d=>{const a={...d};if(a.notas)a.notas=notasIn(d.notas);return a};
+const avIn=d=>{const a={...d};if(a.notas)a.notas=notasIn(d.notas);if(a.cons===undefined){a.cons=a.obs||'';a.obs=''}return a};// fichas antigas: observação única vira consideração para a equipe
 const avOut=(t,mat,a)=>{const o={tid:t.id,mat,mod:t.mod,st:a.st,obs:a.obs||'',cons:a.cons||'',em:a.em||null,atualizado:serverTimestamp()};
  if(t.mod==='EMIEP'){o.notas=Object.fromEntries(a.notas.map((n,i)=>[String(i),n]));o.tempo=a.tempo||0}else{o.n1=a.n1;o.n2=a.n2}return o};
 let tmrAval=null;
