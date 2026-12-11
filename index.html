@@ -499,7 +499,7 @@ function resultados(){
  const el=document.getElementById('tela'),ts=resLista();
  el.innerHTML=`<div class="bar"><h2>Resultados consolidados da banca</h2>
  <div class="seg">${[['todas','Todos'],['EMIEP','EMIEP'],['POS','Pós-Médio']].map(([k,t])=>`<button data-rf="${k}" class="${(V.rf||'todas')===k?'on':''}">${t}</button>`).join('')}</div></div>
- <div class="exp"><button class="pri" id="pdf">Imprimir / Salvar PDF</button><button id="csv">Copiar planilha (CSV)</button></div>
+ <div class="exp"><button class="pri" id="pdf">Imprimir / Salvar PDF</button><button id="csv">Baixar Excel (.xlsx)</button></div>
  ${ts.length?`<div class="grid">${ts.map(t=>{const r=calc(t),fal=t.aval.filter(e=>A(t.id,e)?.st!=='enviada');return`<article class="card">
   <div><span class="tag ${t.mod==='POS'?'pos':''}">${MOD[t.mod]}</span> <span class="st ${r.env.length===t.aval.length?'env':'ras'}">● ${r.env.length}/${t.aval.length} fichas</span></div>
   <h3>${esc(t.titulo)}</h3><div class="meta">${esc(t.turma)} · ${esc(dataBR(t.data))}</div>
@@ -512,14 +512,73 @@ function resultados(){
  el.querySelectorAll('[data-ro]').forEach(b=>b.onclick=()=>{const[tid,m]=b.dataset.ro.split('|'),t=S.trabalhos.find(x=>x.id===tid);
   dlg(`<h3>Reabrir ficha?</h3><p>A ficha de ${esc(nomeDe(m))} para “${esc(t.titulo)}” volta a ser rascunho e o professor poderá corrigir e enviar de novo.</p>`,[{t:'Cancelar'},{t:'Reabrir',c:'pri',f:()=>{S.aval[tid+'|'+m].st='rascunho';FS.reabrir(tid,m);save();toast('Ficha reaberta');render()}}])});
  document.getElementById('pdf').onclick=e=>gerarPDF(e.currentTarget);
- document.getElementById('csv').onclick=async()=>{
-  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',L=[['Trabalho','Modalidade','Turma','Integrante','Fichas enviadas','N1','N2','Media final'].join(';')];
-  const n=x=>x==null?'':x.toFixed(2).replace('.',',');
-  resLista().forEach(t=>{const r=calc(t);if(t.mod==='EMIEP')r.alunos.forEach(x=>L.push([q(t.titulo),MOD[t.mod],q(t.turma),q(x.n),r.env.length,'','',n(x.m)].join(';')));
-   else L.push([q(t.titulo),MOD[t.mod],q(t.turma),q(t.integrantes.join(', ')),r.env.length,n(r.n1),n(r.n2),n(r.final)].join(';'))});
-  const txt=L.join('\n');
-  try{await navigator.clipboard.writeText(txt);toast('Planilha copiada — cole no Excel ou Planilhas')}
-  catch(e){dlg(`<h3>Copie a planilha</h3><textarea rows="10" readonly>${esc(txt)}</textarea>`,[{t:'Fechar',c:'pri'}])}};
+ document.getElementById('csv').onclick=e=>baixarExcel(e.currentTarget);
+}
+async function salvarBlob(blob,nome){
+ let dl=null;try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){}
+ if(dl){try{await dl.save({filename:nome,data:blob});toast('Arquivo salvo')}catch(e){if(e&&e.code!=='declined')abrirArq(blob,nome)}return}
+ if(location.protocol.startsWith('http')&&!window.claude){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
+ abrirArq(blob,nome)}
+function abrirArq(blob,nome){const u=URL.createObjectURL(blob);dlg(`<h3>Arquivo pronto</h3><p>${esc(nome)}</p><p><a class="lk" href="${u}" download="${esc(nome)}" target="_blank" rel="noopener">Abrir / baixar arquivo</a></p>`,[{t:'Fechar'}])}
+async function baixarExcel(btn){
+ const ts=resLista();if(!ts.length)return toast('Nenhum trabalho para exportar');
+ const t0=btn.textContent;btn.disabled=true;btn.textContent='Gerando Excel…';
+ try{
+  await carregar('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+  const c=certCfg(),filtro={todas:'EMIEP e Pós-Médio',EMIEP:'EMIEP',POS:'Pós-Médio'}[V.rf||'todas'];
+  const wb=new ExcelJS.Workbook();wb.creator='Banca Avaliadora PI – CEDUP Hermann Hering';wb.created=new Date();
+  const NAVY='FF1B2A6B',SOFT='FFEEF1F9',RED='FFC8202A',GRN='FF22743A',AMB='FF9A5B00';
+  const borda={top:{style:'thin',color:{argb:'FFC8CDDC'}},left:{style:'thin',color:{argb:'FFC8CDDC'}},bottom:{style:'thin',color:{argb:'FFC8CDDC'}},right:{style:'thin',color:{argb:'FFC8CDDC'}}};
+  const isoD=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))};
+  const imgSC=wb.addImage({base64:LOGO_SC,extension:'jpeg'}),imgCE=wb.addImage({base64:LOGO_CEDUP,extension:'jpeg'});
+  const cab=(ws,ncol,titulo)=>{
+   ws.mergeCells(1,2,1,ncol-1);ws.mergeCells(2,2,2,ncol-1);ws.mergeCells(3,2,3,ncol-1);ws.mergeCells(4,1,4,ncol);
+   ws.getCell(1,2).value='ESTADO DE SANTA CATARINA · SECRETARIA DE ESTADO DA EDUCAÇÃO';
+   ws.getCell(2,2).value='CEDUP – CENTRO DE EDUCAÇÃO PROFISSIONAL HERMANN HERING';
+   ws.getCell(3,2).value=titulo;
+   ws.getCell(4,1).value=`Modalidade: ${filtro}   ·   Média mínima para aprovação: ${c.min.toLocaleString('pt-BR',{minimumFractionDigits:1})}   ·   Emitido em ${new Date().toLocaleString('pt-BR')} por ${me().nome}`;
+   [1,2].forEach(r=>{const x=ws.getCell(r,2);x.font={bold:true,size:10};x.alignment={horizontal:'center',vertical:'middle'}});
+   const tt=ws.getCell(3,2);tt.font={bold:true,size:14,color:{argb:NAVY}};tt.alignment={horizontal:'center',vertical:'middle'};
+   const sb=ws.getCell(4,1);sb.font={italic:true,size:9,color:{argb:'FF5A6180'}};sb.alignment={horizontal:'center'};
+   [1,2,3].forEach(r=>ws.getRow(r).height=20);ws.getRow(5).height=6;
+   ws.addImage(imgSC,{tl:{col:0.15,row:0.1},ext:{width:70,height:50}});
+   ws.addImage(imgCE,{tl:{col:ncol-0.85,row:0.1},ext:{width:70,height:50}});
+  };
+  const tabela=(ws,linha,heads,rows,fmt)=>{
+   const h=ws.getRow(linha);heads.forEach((x,i)=>{const cl=h.getCell(i+1);cl.value=x;cl.font={bold:true,color:{argb:'FFFFFFFF'}};cl.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}};cl.alignment={vertical:'middle',horizontal:'center',wrapText:true};cl.border=borda});
+   h.height=30;
+   rows.forEach((r,k)=>{const rw=ws.getRow(linha+1+k);r.forEach((v,i)=>{const cl=rw.getCell(i+1);cl.value=v;cl.border=borda;cl.alignment={vertical:'middle',wrapText:true};if(k%2)cl.fill={type:'pattern',pattern:'solid',fgColor:{argb:SOFT}};fmt&&fmt(cl,i,v,r)})});
+   ws.autoFilter={from:{row:linha,column:1},to:{row:linha+Math.max(rows.length,1),column:heads.length}};
+   ws.views=[{state:'frozen',ySplit:linha,xSplit:1}];
+  };
+  const situ=(t,m,r)=>r.env.length<t.aval.length?'Aguardando banca':m==null?'Sem notas':m>=c.min-1e-9?'Aprovado':'Abaixo da média';
+  const corSit=(cl,v)=>{cl.font={bold:true,color:{argb:v==='Aprovado'?GRN:v==='Abaixo da média'?RED:AMB}};cl.alignment={horizontal:'center',vertical:'middle'}};
+  const num=(cl)=>{cl.numFmt='0.00';cl.alignment={horizontal:'right',vertical:'middle'}};
+  // Aba 1 – Resultados por aluno
+  const R=[];ts.forEach(t=>{const r=calc(t);t.integrantes.forEach((n,j)=>{const m=t.mod==='EMIEP'?r.alunos[j].m:r.final;
+   R.push([t.titulo,MOD[t.mod],t.curso,t.turma,isoD(t.data),n,r.env.length,t.aval.length,t.mod==='POS'?r.n1:null,t.mod==='POS'?r.n2:null,m,situ(t,m,r)])})});
+  const w1=wb.addWorksheet('Resultados',{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+  w1.columns=[40,12,30,12,12,30,10,10,9,9,11,17].map(width=>({width}));
+  cab(w1,12,'Resultado consolidado da banca – Projeto Interdisciplinar');
+  tabela(w1,6,['Trabalho','Modalidade','Curso','Turma','Data','Integrante','Fichas enviadas','Fichas previstas','N1 escrita','N2 oral','Média final','Situação'],R,(cl,i,v)=>{
+   if(i===4){cl.numFmt='dd/mm/yyyy';cl.alignment={horizontal:'center',vertical:'middle'}}
+   if(i===6||i===7)cl.alignment={horizontal:'center',vertical:'middle'};
+   if(i>=8&&i<=10){num(cl);if(i===10&&v!=null)cl.font={bold:true,color:{argb:v>=c.min-1e-9?NAVY:RED}}}
+   if(i===11)corSit(cl,v)});
+  // Aba 2 – Notas por avaliador
+  const A2=[];ts.forEach(t=>t.aval.forEach(e=>{const a=A(t.id,e),st=!a?'Pendente':a.st==='enviada'?'Enviada':'Rascunho';
+   if(t.mod==='EMIEP')t.integrantes.forEach((n,j)=>A2.push([t.titulo,MOD[t.mod],t.turma,n,nomeDe(e),st,null,null,a?.st==='enviada'?sum(a.notas[j]||[]):null]));
+   else{const n1=a?.st==='enviada'?sum(a.n1):null,n2=a?.st==='enviada'?sum(a.n2):null;A2.push([t.titulo,MOD[t.mod],t.turma,t.integrantes.join(', '),nomeDe(e),st,n1,n2,n1==null?null:(n1+n2)/2])}}));
+  const w2=wb.addWorksheet('Notas por avaliador',{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+  w2.columns=[40,12,12,32,26,12,10,10,11].map(width=>({width}));
+  cab(w2,9,'Notas lançadas por avaliador – Projeto Interdisciplinar');
+  tabela(w2,6,['Trabalho','Modalidade','Turma','Integrante(s)','Avaliador(a)','Ficha','N1 escrita','N2 oral','Nota'],A2,(cl,i,v)=>{
+   if(i>=6)num(cl);if(i===5)corSit(cl,v==='Enviada'?'Aprovado':v==='Pendente'?'Abaixo da média':'x')});
+  const buf=await wb.xlsx.writeBuffer();
+  const dt=new Date(),p2=x=>String(x).padStart(2,'0');
+  await salvarBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Resultados Banca PI - ${filtro} - ${p2(dt.getDate())}-${p2(dt.getMonth()+1)}-${dt.getFullYear()} ${p2(dt.getHours())}h${p2(dt.getMinutes())}.xlsx`);
+ }catch(e){console.error(e);dlg('<h3>Não foi possível gerar o Excel</h3><p>Verifique a conexão com a internet e tente de novo.</p>',[{t:'Ok',c:'pri'}])}
+ finally{btn.disabled=false;btn.textContent=t0}
 }
 
 /* ---------- PDF ---------- */
