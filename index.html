@@ -99,6 +99,7 @@ label{font-size:14px;font-weight:600;color:var(--mut);display:block;margin-botto
 .rg{margin:12px 0 2px;font:700 13px Archivo,sans-serif;color:var(--red);text-transform:uppercase;letter-spacing:.04em}
 .recs{display:grid;gap:2px;margin:6px 0 4px}.recs label{display:flex;gap:12px;align-items:flex-start;color:var(--ink);font-weight:400;font-size:15.5px;margin:0;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer;min-height:44px}.recs input{width:22px;min-height:22px;flex:none;margin-top:1px}.recs label:has(input:checked){background:var(--soft);border-radius:8px}
 .imp{margin-bottom:16px;gap:12px}.imr{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:8px;margin-top:10px}.imr.off{opacity:.55}.imc{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:700;margin:0}.imc input{width:20px;min-height:20px}
+.mtabs{margin-top:10px;width:100%}.mtabs button{flex:1}.mtabs .ct{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:#ffffff33;font-size:13px}.mtabs button:not(.on) .ct{background:var(--soft)}
 .mgr{display:flex;gap:8px;align-items:center;margin:14px 0 4px;font:700 15px Archivo,sans-serif;color:var(--mut)}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
 </style>
@@ -454,7 +455,9 @@ function trabalhos(){
  const f=e?S.trabalhos.find(x=>x.id===e)||{}:{mod:MODS_C()[0],curso:'Técnico em Administração',data:hoje(),integrantes:[],aval:[]};
  el.innerHTML=`<div class="bar"><h2>Trabalhos e composição das bancas</h2></div>${impHTML()}<div class="two">
  <section class="card"><h3>Trabalhos cadastrados</h3>${(n=>n?`<p class="erro" style="margin:0">${n} trabalho(s) ainda sem banca vinculada.</p>`:'')(S.trabalhos.filter(t=>MODS_C().includes(t.mod)&&!t.aval.length).length)}
- ${['EMIEP','POS'].filter(m=>MODS_C().includes(m)).map(m=>{const g=S.trabalhos.filter(t=>t.mod===m).sort(ordData);return`<h4 class="mgr"><span class="tag ${m==='POS'?'pos':''}">${MOD[m]}</span> ${g.length} trabalho(s)</h4>
+ ${(()=>{const ms=['EMIEP','POS'].filter(m=>MODS_C().includes(m));if(!ms.includes(V.tm))V.tm=ms[0];return`${ms.length>1?`<div class="seg mtabs" role="tablist">${ms.map(m=>`<button role="tab" data-tm="${m}" class="${V.tm===m?'on':''}">${MOD[m]} <span class="ct">${S.trabalhos.filter(t=>t.mod===m).length}</span></button>`).join('')}</div>`:''}
+ <input id="tbusca" type="search" placeholder="Buscar por trabalho, turma ou integrante" value="${esc(V.tb||'')}" style="margin-top:10px">`})()}
+ ${[V.tm].map(m=>{const q=IMP_SEM_ACENTO(V.tb||'').trim(),g=S.trabalhos.filter(t=>t.mod===m&&(!q||IMP_SEM_ACENTO([t.titulo,t.turma,...t.integrantes].join(' ')).includes(q))).sort(ordData);return`<h4 class="mgr"><span class="tag ${m==='POS'?'pos':''}">${MOD[m]}</span> ${g.length} trabalho(s)${q?' encontrado(s)':''}</h4>
  ${g.length?`<div class="scroll"><table class="stack lst"><thead><tr><th>Apresentação</th><th>Trabalho</th><th>Turma</th><th>Banca</th><th></th></tr></thead><tbody>
  ${g.map(t=>`<tr><td><b>${esc(dataBR(t.data))||'–'}</b>${t.sala?`<br><span class="meta">${esc(t.sala)}</span>`:''}</td><td><b>${esc(t.titulo)}</b><br><span class="meta">${t.integrantes.length} integrante(s)</span></td><td>${esc(t.turma)}</td><td>${t.aval.length?t.aval.map(x=>esc(nomeDe(x))).join('<br>'):'<span class="st ras">Sem banca – toque em Editar</span>'}</td><td><button data-ed="${t.id}">Editar</button> <button data-del="${t.id}">Excluir</button></td></tr>`).join('')}
  </tbody></table></div>`:'<p class="meta">Nenhum trabalho cadastrado.</p>'}`}).join('')}</section>
@@ -497,6 +500,8 @@ function trabalhos(){
   if(!o.aval.length)return dlg('<h3>Salvar sem banca?</h3><p>Nenhum professor da banca foi marcado. O trabalho fica cadastrado e você vincula a banca depois, tocando em “Editar”.</p>',[{t:'Voltar e escolher'},{t:'Salvar e vincular depois',c:'pri',f:grava}]);
   grava()};
  impLigar(el);
+ el.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{V.tm=b.dataset.tm;V.tb='';render()});
+ const tb=document.getElementById('tbusca');if(tb){tb.oninput=()=>{V.tb=tb.value;const pos=tb.selectionStart;render();const n=document.getElementById('tbusca');n.focus();n.setSelectionRange(pos,pos)}}
  document.getElementById('uadd').onclick=()=>{const n=document.getElementById('un').value.trim(),m=document.getElementById('ue').value.trim(),p=document.getElementById('up').value,
   mods=['um1','um2'].map(id=>document.getElementById(id)).filter(i=>i.checked).map(i=>i.value);
   if(!n||!m)return dlg('<h3>Dados incompletos</h3><p>Informe o nome e a matrícula do professor.</p>',[{t:'Ok',c:'pri'}]);
