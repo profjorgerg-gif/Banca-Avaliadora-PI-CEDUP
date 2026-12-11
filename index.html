@@ -670,7 +670,7 @@ const TUT=[
  {t:'Encontrar os trabalhos da sua banca',p:['Na aba “Minhas avaliações” aparecem apenas os trabalhos em que você está na banca, e só da(s) modalidade(s) que a coordenação liberou para você (EMIEP, Pós-Médio ou as duas).','Se você avalia as duas modalidades, use os botões Todos, EMIEP ou Pós-Médio para filtrar.','Cada trabalho mostra a situação da sua ficha: Pendente, Rascunho ou Enviada.','Toque em “Avaliar” para abrir a ficha.']},
  {t:'Avaliar um trabalho do EMIEP (Plano de Negócios)',p:['No início da apresentação, toque em “Iniciar” no cronômetro; ao final, toque em “Pausar”.','Se o tempo ficar entre 13 e 17 minutos, toque em “Lançar 2,0 no tempo para toda a equipe”.','A nota é individual: toque no nome de cada integrante para avaliá-lo.','Em cada critério, toque na nota (0,0 / 0,5 / 1,0…) ou digite um valor com decimal no campo ao lado.','Use “Próximo” para passar ao integrante seguinte. Se as notas forem parecidas, use “Copiar estas notas para toda a equipe” e depois ajuste.','A nota final de cada integrante é somada automaticamente.'],a:'Critérios: tempo (2,0), recursos visuais (1,0), domínio do negócio (3,0), oralidade e postura (2,0), respostas à banca (2,0).'},
  {t:'Avaliar um trabalho do Pós-Médio',p:['A ficha tem duas partes: N1 – apresentação escrita e N2 – apresentação oral.','Toque na nota de cada critério ou digite o valor com decimal.','Na parte oral, toque em “Ver conceito” para ler o que avaliar em cada critério.','A média de cada parte e a média final (N1 + N2) / 2 são calculadas automaticamente.']},
- {t:'Enviar a avaliação',p:['Tudo o que você lança é salvo sozinho como rascunho; dá para sair e voltar depois.','Escreva as “Considerações para a equipe” (pontos fortes e ajustes): elas vão no parecer entregue aos alunos, sem notas. Use “Observações internas” para o que só a coordenação deve ver.','Toque em “Enviar avaliação”. A plataforma avisa se faltar alguma nota ou se alguma passar do peso do critério.','Depois de enviada, a ficha fica bloqueada. Para corrigir, peça à coordenação para reabrir.']}
+ {t:'Enviar a avaliação',p:['Tudo o que você lança é salvo sozinho como rascunho; dá para sair e voltar depois.','Marque as “Recomendações” que se aplicam ao trabalho: elas saem no parecer entregue à equipe, sem notas.','Escreva as “Considerações para a equipe” (pontos fortes e ajustes): elas vão no parecer entregue aos alunos, sem notas. Use “Observações internas” para o que só a coordenação deve ver.','Toque em “Enviar avaliação”. A plataforma avisa se faltar alguma nota ou se alguma passar do peso do critério.','Depois de enviada, a ficha fica bloqueada. Para corrigir, peça à coordenação para reabrir.']}
 ];
 function tutoriais(){
  const el=document.getElementById('tela'),M=S.materiais||[];
@@ -840,12 +840,12 @@ const VIDEOS=[
  {f:'02-encontrar-trabalhos',t:'Como encontrar os trabalhos da sua banca',d:'0:54'},
  {f:'03-avaliar-emiep',t:'Como avaliar um trabalho do EMIEP',d:'1:24'},
  {f:'04-avaliar-pos-medio',t:'Como avaliar um trabalho do Pós-Médio',d:'1:01'},
- {f:'05-enviar-avaliacao',t:'Como enviar a avaliação e pedir correção',d:'0:52'}
+ {f:'05-enviar-avaliacao',t:'Como enviar a avaliação e pedir correção',d:'1:08'}
 ];
 const VIDEOS_COORD=[
  {f:'06-cadastrar-professores',t:'Como cadastrar os professores avaliadores',d:'1:05'},
  {f:'07-cadastrar-trabalhos',t:'Como cadastrar os trabalhos e montar as bancas',d:'0:58'},
- {f:'08-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:04'},
+ {f:'08-resultados-pdf',t:'Como acompanhar os resultados e gerar o PDF',d:'1:19'},
  {f:'09-certificados',t:'Como emitir os certificados de conclusão',d:'1:06'},
  {f:'10-enviar-tutoriais',t:'Como enviar os tutoriais aos professores',d:'0:57'}
 ];
